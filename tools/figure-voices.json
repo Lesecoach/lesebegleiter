@@ -1,0 +1,8 @@
+{
+  "dog":     {"voice_id": "DsJNFaZXbVnwO9Nycgo3", "name": "Barnaby Bunny"},
+  "lion":    {"voice_id": "tqsaTjde7edL1GHtFchL", "name": "Ben Smile"},
+  "car":     {"voice_id": "SfAtBxtKeIJ5PJmhPaty", "name": "Chris Beck"},
+  "dragon":  {"voice_id": "qUshSPhEV0CeAvEdLFJq", "name": "Waldfried"},
+  "fairy":   {"voice_id": "VD1if7jDVYtAKs4P0FIY", "name": "Milly Maple"},
+  "unicorn": {"voice_id": "7Nj1UduP6iY6hWpEDibS", "name": "Bibi Blume"}
+}

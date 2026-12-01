@@ -19,6 +19,9 @@ Phrasierung, Pausen, Betonung, Stimmführung und Lesetempo sichtbar macht.
 | `src/figuren.html` | Vorschauseite aller Figuren |
 | `src/labor.html` | Prosodie-Labor: Aufnahme, Analyse-Kern (`ProsodyCore`), Zeitleiste, Kalibrierung |
 | `manifest.webmanifest`, `icon-*.png` | Web-App für den Home-Bildschirm des iPads |
+| `src/lines.js` | Alle Sätze der Figuren (eine Quelle für Anzeige und Vertonung) |
+| `audio/figuren/<figur>/` | Vertonte Figurensätze (ElevenLabs), `manifest.json` merkt sich, was schon erzeugt ist |
+| `tools/tts.py`, `tools/figure-voices.json` | Vertonung über ElevenLabs; Stimme je Figur |
 | `tools/build.py` | Baut `index.html` und `figuren.html` (und `build/` für die Vorschau in Claude) |
 
 Nach Änderungen in `src/`:
@@ -50,6 +53,26 @@ Stille und Silbenkerne → Abgleich mit den Textsilben (ungefähre Wortzeiten) �
 
 Alle Grenzwerte sind im Labor einstellbar. Für die Kalibrierung Aufnahmen mit der Einschätzung
 der Lehrkraft vergleichen („Lehrkraft: angemessen“) und die Messwerte als JSON speichern.
+
+## KI-Stimmen (ElevenLabs)
+
+| Figur | Stimme |
+|---|---|
+| Fino | Barnaby Bunny |
+| Fiete | Ben Smile |
+| Ferri | Chris Beck |
+| Frido | Waldfried |
+| Feli | Milly Maple |
+| Funkel | Bibi Blume |
+
+Die Sätze stehen in `src/lines.js`. Nach einer Änderung dort neu vertonen (nur geänderte Sätze kosten Zeichen):
+
+```bash
+python3 tools/tts.py lines --dry
+python3 tools/tts.py lines
+```
+
+Der API-Schlüssel liegt nie im Repository, sondern als Netzwerk-Secret (`xi-api-key` für `api.elevenlabs.io`) in der Cloud-Umgebung. Fehlt eine Audiodatei, spricht die App den Satz mit der Ersatzstimme des Geräts.
 
 ## Stand
 

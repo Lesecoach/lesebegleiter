@@ -9,8 +9,10 @@ Aufrufe (im Repository-Ordner):
   python3 tools/tts.py check                 # Zugang und Kontingent prüfen
   python3 tools/tts.py voices                # deutschsprachig geeignete Stimmen auflisten
   python3 tools/tts.py samples               # Stimmproben je Figur nach audio/proben/
+  python3 tools/tts.py lines [--dry]         # alle Figurensätze (src/lines.js) nach audio/figuren/<fig>/
+                                             # nur neue oder geänderte Sätze werden erzeugt
 """
-import json, os, sys, base64, pathlib, urllib.request, urllib.error
+import json, os, sys, base64, hashlib, pathlib, subprocess, urllib.request, urllib.error
 
 API = "https://api.elevenlabs.io"
 MODEL = "eleven_multilingual_v2"
@@ -72,9 +74,38 @@ def samples(plan_file):
             print(f"{fig}-{n}.mp3 erzeugt")
     print(f"{used} Zeichen verbraucht")
 
+def lines(dry=False):
+    voices = json.loads((ROOT / "tools" / "figure-voices.json").read_text(encoding="utf-8"))
+    dump = subprocess.run(["node", "-e", "const {FIG_LINES,FIG}=require('./src/lines.js');"
+                           "const o={};for(const f of Object.keys(FIG))o[f]=FIG_LINES(f);console.log(JSON.stringify(o))"],
+                          cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    all_lines = json.loads(dump)
+    man_file = ROOT / "audio" / "figuren" / "manifest.json"
+    man = json.loads(man_file.read_text(encoding="utf-8")) if man_file.exists() else {}
+    todo = []
+    for fig, L in all_lines.items():
+        vid = voices[fig]["voice_id"]
+        for key, text in L.items():
+            h = hashlib.sha1(f"{vid}|{MODEL}|{text}".encode()).hexdigest()[:12]
+            if man.get(fig, {}).get(key) != h or not (ROOT / "audio" / "figuren" / fig / f"{key}.mp3").exists():
+                todo.append((fig, key, text, vid, h))
+    chars = sum(len(t[2]) for t in todo)
+    print(f"{len(todo)} Sätze zu erzeugen, {chars} Zeichen")
+    if dry:
+        return
+    for i, (fig, key, text, vid, h) in enumerate(todo, 1):
+        out = ROOT / "audio" / "figuren" / fig / f"{key}.mp3"
+        tts(vid, text, out, {"stability": 0.45, "similarity_boost": 0.8, "style": 0.35, "use_speaker_boost": True})
+        out.with_suffix(".json").unlink(missing_ok=True)
+        man.setdefault(fig, {})[key] = h
+        man_file.write_text(json.dumps(man, indent=1, sort_keys=True), encoding="utf-8")   # nach jedem Satz sichern
+        if i % 20 == 0 or i == len(todo):
+            print(f"{i}/{len(todo)} fertig")
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     if cmd == "check": check()
     elif cmd == "voices": voices()
     elif cmd == "samples": samples(sys.argv[2] if len(sys.argv) > 2 else str(ROOT / "tools" / "voice-plan.json"))
+    elif cmd == "lines": lines("--dry" in sys.argv)
     else: sys.exit(__doc__)

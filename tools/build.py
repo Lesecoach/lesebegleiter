@@ -14,10 +14,10 @@ HEAD = ('<!doctype html><html lang="de"><head><meta charset="utf-8">'
         '[hidden]{display:none!important}</style></head><body>\n')
 FOOT = '\n</body></html>\n'
 read = lambda n: (src / n).read_text(encoding="utf-8")
-figcss, figjs = read("figures.css"), read("figures.js")
+figcss, figjs, linesjs = read("figures.css"), read("figures.js"), read("lines.js")
 
 def inline(page: str) -> str:
-    page = page.replace("/*__FIGCSS__*/", figcss).replace("/*__FIGJS__*/", figjs)
+    page = page.replace("/*__FIGCSS__*/", figcss).replace("/*__FIGJS__*/", figjs).replace("/*__LINESJS__*/", linesjs)
     if "__TEXTS__" in page:
         texts = json.loads(read("texts.json"))
         page = page.replace("__TEXTS__", json.dumps(texts, ensure_ascii=False).replace("</", "<\\/"))
