@@ -1,0 +1,25 @@
+{
+ "text": "Lisa **liebte** Pferde, | seit sie denken **konnte**↘. || **Nichts** liebte sie mehr, | als auf ihren Rücken zu sitzen und umher zu **reiten**↘. || ⇧„**Ach Kasimir**↘, | wenn **du** an mich glaubst, | dann können wir **gewinnen**↘!“, | sprach Lisa überzeugt zu ihrem Liebling. ||",
+ "voices": {
+  "erzaehler-1": {
+   "name": "Carlotta",
+   "desc": "warme, ausdrucksvolle Stimme für Kindergeschichten",
+   "voice_id": "hSzY2zmYNQPukJaIll7k"
+  },
+  "erzaehler-2": {
+   "name": "Sandra",
+   "desc": "warme Märchenerzählerin",
+   "voice_id": "0x1SL53CGQ0glOQTYzVa"
+  },
+  "erzaehler-3": {
+   "name": "Rebecca Green",
+   "desc": "ruhig und sehr deutlich",
+   "voice_id": "oNs4CSS4LR7hEoEykuS5"
+  },
+  "erzaehler-4": {
+   "name": "Robin",
+   "desc": "warmer, ruhiger Erzähler",
+   "voice_id": "Gvd9RXquQXWjTYwBivjq"
+  }
+ }
+}

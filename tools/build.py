@@ -34,12 +34,24 @@ def samples(embed: bool) -> str:
         v["src"] = ("data:audio/mpeg;base64," + base64.b64encode(mp3.read_bytes()).decode()) if embed else f"audio/proben/{k}.mp3"
     return json.dumps(meta, ensure_ascii=False)
 
-pages = {"index.html": "app.html", "figuren.html": "figuren.html", "labor.html": "labor.html", "stimmen.html": "stimmen.html"}
+def narr(embed: bool) -> str:
+    f = root / "audio" / "proben" / "erzaehler.json"
+    if not f.exists():
+        return '{"text":"","voices":{}}'
+    d = json.loads(f.read_text(encoding="utf-8"))
+    for k, v in d["voices"].items():
+        mp3 = root / "audio" / "proben" / f"{k}.mp3"
+        v["src"] = ("data:audio/mpeg;base64," + base64.b64encode(mp3.read_bytes()).decode()) if embed else f"audio/proben/{k}.mp3"
+        al = root / "audio" / "proben" / f"{k}.json"
+        v["alignment"] = json.loads(al.read_text(encoding="utf-8")) if al.exists() else None
+    return json.dumps(d, ensure_ascii=False)
+
+pages = {"index.html": "app.html", "figuren.html": "figuren.html", "labor.html": "labor.html", "stimmen.html": "stimmen.html", "erzaehler.html": "erzaehler.html"}
 (root / "build").mkdir(exist_ok=True)
 for out, name in pages.items():
     body = inline(read(name))
     # Seite für GitHub Pages (Audio als Dateien) …
-    (root / out).write_text(HEAD + body.replace("__SAMPLES__", samples(False)) + FOOT, encoding="utf-8")
+    (root / out).write_text(HEAD + body.replace("__SAMPLES__", samples(False)).replace("__NARR__", narr(False)) + FOOT, encoding="utf-8")
     # … und Artefakt-Fassung für die Vorschau in Claude (Audio eingebettet, ohne Dokumentgerüst)
-    (root / "build" / name).write_text(body.replace("__SAMPLES__", samples(True)), encoding="utf-8")
+    (root / "build" / name).write_text(body.replace("__SAMPLES__", samples(True)).replace("__NARR__", narr(True)), encoding="utf-8")
 print("Gebaut:", ", ".join(pages))

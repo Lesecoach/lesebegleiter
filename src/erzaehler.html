@@ -1,0 +1,71 @@
+<title>Erzählstimmen für Hörbeispiele</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600&display=swap">
+<style>
+/* Layout: the marked passage on top, four narrator cards below; the word being read lights up in the passage. */
+:root{--bg:#e7eff6;--surface:#fff;--paper:#fffdf7;--ink:#1d2733;--muted:#566676;--line:#d3dee8;--accent:#2b67c6;--accent-ink:#fff;--accent-soft:#dbe7fa;--sun-soft:#fff0b3;--berry:#c2417a;
+  --f-read:"Andika","Trebuchet MS",system-ui,sans-serif;--f-head:"Fredoka","Andika",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121922;--surface:#1b2430;--paper:#18212c;--ink:#edf2f7;--muted:#9fb0c1;--line:#2b3948;--accent:#86b4ff;--accent-ink:#0c1520;--accent-soft:#1f3150;--sun-soft:#5b4910;--berry:#f07aae;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121922;--surface:#1b2430;--paper:#18212c;--ink:#edf2f7;--muted:#9fb0c1;--line:#2b3948;--accent:#86b4ff;--accent-ink:#0c1520;--accent-soft:#1f3150;--sun-soft:#5b4910;--berry:#f07aae;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-read);font-size:16px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:var(--f-head);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:30px}h2{font-size:20px}
+p{margin:0}.muted{color:var(--muted)}
+.text{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px;font-size:21px;line-height:1.8}
+.text span.cur{background:var(--sun-soft);border-radius:6px}
+.mk{color:var(--berry);font-size:.72em;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.voice{display:flex;flex-direction:column;gap:8px;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer}
+.voice:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.voice .top{display:flex;gap:8px;align-items:center}
+.voice input{accent-color:var(--accent);width:20px;height:20px}
+.voice small{color:var(--muted)}
+.play{min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;align-self:flex-start}
+.play[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.play:focus-visible,.voice:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+<div class="wrap">
+  <div><h1>Welche Erzählstimme für die Hörbeispiele?</h1><p class="muted">Alle vier lesen dieselbe Stelle aus „Das Pferderennen“. An jeder <span class="mk">||</span> machen sie eine halbe Sekunde Pause. Das Wort, das gerade gelesen wird, leuchtet im Text.</p></div>
+  <div class="text" id="text"></div>
+  <div class="grid" id="grid"></div>
+  <p class="muted" id="sum" style="font-size:18px;font-weight:700"></p>
+</div>
+<script>
+const NARR = __NARR__;
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// marked text → words with display markers
+const words = [];
+NARR.text.split(/\s+/).forEach(tk=>{
+  if(tk==="||"||tk==="|"){ if(words.length) words[words.length-1].mk += " "+tk; return; }
+  const em = tk.includes("**"); let t = tk.replace(/\*\*/g,""); let mk = "";
+  t = t.replace(/[↗↘]+/g, m=>{ mk = m + mk; return ""; }).replace(/[⇧⇩]/g,"");
+  if(t) words.push({t, em, mk});
+});
+document.getElementById("text").innerHTML = words.map((w,i)=>`<span data-i="${i}">${w.em?`<b>${esc(w.t)}</b>`:esc(w.t)}</span>${w.mk?`<span class="mk">${esc(w.mk)}</span>`:""}`).join(" ");
+const keys = Object.keys(NARR.voices);
+document.getElementById("grid").innerHTML = keys.map((k,n)=>{ const v = NARR.voices[k]; return `<label class="voice"><span class="top"><input type="radio" name="nv" value="${k}"><b>Stimme ${n+1}: ${esc(v.name)}</b></span><small>${esc(v.desc)}</small><button class="play" type="button" data-k="${k}">Anhören</button></label>`; }).join("");
+const audio = new Audio(); let cur = null, timer = null;
+function words_times(k){ // map word index → start time from character alignment
+  const a = NARR.voices[k].alignment; if(!a) return [];
+  const s = a.characters.join(""), out = []; let pos = 0;
+  words.forEach(w=>{ const clean = w.t; const i = s.indexOf(clean.slice(0, Math.min(4, clean.length)), pos); if(i>=0){ out.push(a.character_start_times_seconds[i]); pos = i + 1; } else out.push(null); });
+  return out;
+}
+function stop(){ audio.pause(); clearInterval(timer); document.querySelectorAll(".text span.cur").forEach(e=>e.classList.remove("cur")); if(cur){ cur.setAttribute("aria-pressed","false"); cur.textContent = "Anhören"; } cur = null; }
+document.addEventListener("click", e=>{
+  const b = e.target.closest(".play"); if(!b) return; e.preventDefault();
+  if(cur===b){ stop(); return; } stop();
+  const k = b.dataset.k; audio.src = NARR.voices[k].src; audio.play().catch(()=>{});
+  b.setAttribute("aria-pressed","true"); b.textContent = "Stopp"; cur = b;
+  b.closest(".voice").querySelector("input").checked = true; summary();
+  const T = words_times(k);
+  timer = setInterval(()=>{ const t = audio.currentTime; let idx = -1; T.forEach((s,i)=>{ if(s!==null && s<=t) idx = i; });
+    document.querySelectorAll(".text span.cur").forEach(e=>e.classList.remove("cur")); const el = document.querySelector(`.text span[data-i="${idx}"]`); if(el) el.classList.add("cur"); }, 60);
+});
+audio.addEventListener("ended", stop);
+function summary(){ const r = document.querySelector("input[name=nv]:checked"); document.getElementById("sum").textContent = r ? `Gewählt: ${NARR.voices[r.value].name}` : ""; }
+document.addEventListener("change", summary);
+</script>
