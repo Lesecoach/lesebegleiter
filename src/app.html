@@ -1,0 +1,1315 @@
+<title>Lesebegleiter</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600&display=swap">
+<style>
+/* Layout: one calm reading desk per screen. A sky-coloured room, a paper sheet in the middle,
+   the figure walks in a lane above every printed line. Gold is reserved for emphasis. */
+:root{
+  --bg:#e7eff6; --surface:#ffffff; --paper:#fffdf7; --ink:#1d2733; --muted:#566676; --line:#d3dee8;
+  --accent:#2b67c6; --accent-ink:#ffffff; --accent-soft:#dbe7fa;
+  --sun:#f5b301; --sun-soft:#fff0b3; --leaf:#3c9a55; --leaf-soft:#e2f3e5; --berry:#c2417a;
+  --tint1:#d9e9ff; --tint2:#ffe6d1; --ramp:#8d99a6; --hill:#5fb36b; --shadow:0 1px 2px rgba(20,40,70,.08),0 6px 18px rgba(20,40,70,.08);
+  --f-read:"Andika","Comic Neue","Trebuchet MS",system-ui,sans-serif;
+  --f-head:"Fredoka","Andika","Trebuchet MS",system-ui,sans-serif;
+  --read-size:24px; --lane:114px; --fw:68px; --fh:68px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121922; --surface:#1b2430; --paper:#18212c; --ink:#edf2f7; --muted:#9fb0c1; --line:#2b3948;
+  --accent:#86b4ff; --accent-ink:#0c1520; --accent-soft:#1f3150;
+  --sun:#ffc933; --sun-soft:#5b4910; --leaf:#6cc483; --leaf-soft:#1e3426; --berry:#f07aae;
+  --tint1:#21354f; --tint2:#47311f; --ramp:#6c7886; --hill:#3f8f4c; --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.3);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121922; --surface:#1b2430; --paper:#18212c; --ink:#edf2f7; --muted:#9fb0c1; --line:#2b3948;
+  --accent:#86b4ff; --accent-ink:#0c1520; --accent-soft:#1f3150;
+  --sun:#ffc933; --sun-soft:#5b4910; --leaf:#6cc483; --leaf-soft:#1e3426; --berry:#f07aae;
+  --tint1:#21354f; --tint2:#47311f; --ramp:#6c7886; --hill:#3f8f4c; --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.3);
+  color-scheme:dark}
+@media (max-width:560px){:root{--read-size:21px; --lane:104px; --fw:58px; --fh:58px}.brand{font-size:19px}.top{flex-wrap:nowrap}}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-read);font-size:17px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+h1,h2,h3{font-family:var(--f-head);font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:12px;padding-block:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-head);font-size:22px;font-weight:600;letter-spacing:.2px}
+.brand-mark{width:34px;height:34px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
+.top-spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border-radius:14px;border:2px solid transparent;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:18px;cursor:pointer;transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(1px)}
+.btn.big{min-height:64px;font-size:22px;padding:14px 30px;border-radius:18px}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.soft{background:var(--accent-soft);color:var(--ink)}
+.btn.small{min-height:38px;font-size:15px;padding:6px 12px;border-radius:10px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn svg{width:20px;height:20px;flex:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+.screen[hidden]{display:none!important}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:22px}
+.muted{color:var(--muted)}
+.eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+
+/* home */
+.home{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:stretch;margin-top:8px}
+.home-hero{display:flex;flex-direction:column;gap:18px;justify-content:center}
+.home-hero h1{font-size:clamp(34px,6vw,54px)}
+.parade{display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap}
+.parade img{height:72px;width:auto;transition:transform .3s}
+.parade img:nth-child(odd){animation:bob 2.4s ease-in-out infinite}
+.parade img:nth-child(even){animation:bob 2.4s ease-in-out .6s infinite}
+.today dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0 0}
+.today dt{color:var(--muted)}
+.today dd{margin:0;font-weight:700;min-width:0}
+@media (max-width:760px){.home{grid-template-columns:1fr}}
+
+/* figure picker */
+.pick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+@media (max-width:640px){.pick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px 14px;border-radius:20px;background:var(--surface);border:3px solid var(--line);cursor:pointer;transition:transform .15s,border-color .15s}
+.pick:hover{transform:translateY(-3px)}
+.pick[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.pick img{height:110px;width:auto;max-width:100%;object-fit:contain}
+.pick b{font-family:var(--f-head);font-size:22px}
+.pick span{color:var(--muted);font-size:15px}
+
+/* speech bubble */
+.talk{display:flex;gap:16px;align-items:flex-start}
+.talk img{width:110px;height:auto;flex:none}
+.bubble{position:relative;background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:16px 18px;font-size:20px;line-height:1.45;min-width:0;flex:1}
+.bubble::before{content:"";position:absolute;left:-12px;top:26px;width:20px;height:20px;background:var(--surface);border-left:2px solid var(--line);border-bottom:2px solid var(--line);transform:rotate(45deg)}
+.bubble p{margin:0 0 8px}.bubble p:last-child{margin:0}
+@media (max-width:560px){.talk{flex-direction:column;align-items:center}.talk img{width:90px}.bubble::before{display:none}}
+
+/* legend of moves */
+.moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
+.move{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--surface);border:2px solid var(--line);transition:border-color .2s,background .2s}
+.move.on{border-color:var(--sun);background:var(--sun-soft)}
+.move .dot{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--accent-soft)}
+.move .dot svg{width:18px;height:18px}
+.move b{display:block;font-size:16px}
+.move small{color:var(--muted);font-size:14px;line-height:1.35;display:block}
+
+/* reading */
+.readbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
+.steps{display:flex;gap:6px;align-items:center}
+.steps i{width:14px;height:14px;border-radius:50%;background:var(--line);display:block}
+.steps i.done{background:var(--leaf)}
+.steps i.now{background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.task{font-family:var(--f-head);font-size:22px;font-weight:600}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:6px 26px 26px;position:relative;overflow:hidden}
+@media (max-width:560px){.paper{padding:4px 14px 18px}}
+.paper h2{font-size:20px;color:var(--muted);margin:16px 0 0;font-weight:500}
+.stage{position:relative;font-size:var(--read-size);line-height:1.35}
+.para{margin:0 0 6px}
+.para-tag{display:inline-block;font-family:var(--f-head);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:14px}
+.w{display:inline-block;padding-top:var(--lane);vertical-align:bottom;cursor:default}
+.wt{display:inline-block;border-radius:7px;padding:0 2px;transition:background .25s,box-shadow .25s,color .2s}
+.phr .wt.u0{background:var(--tint1)} .phr .wt.u1{background:var(--tint2)}
+.phr .wt.u0.cont{box-shadow:.34em 0 0 var(--tint1)} .phr .wt.u1.cont{box-shadow:.34em 0 0 var(--tint2)}
+.wt.read{color:var(--muted)}
+.wt.cur{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-color:var(--accent)}
+.wt.glow{background:var(--sun-soft)!important;box-shadow:0 0 0 3px var(--sun),0 0 18px 4px var(--sun)!important}
+.showmarks .wt.em{font-weight:700}
+.mk{font-size:.7em;color:var(--berry);margin-left:1px}
+.taphelp .w{cursor:pointer}
+.taphelp .wt:hover{outline:2px dashed var(--accent)}
+
+/* the figure */
+.fig{position:absolute;left:0;top:0;width:var(--fw);height:var(--fh);z-index:5;pointer-events:none;transition-property:transform;transition-timing-function:linear;will-change:transform}
+.fig.hide{opacity:0}
+.lift{position:absolute;inset:0;transition:transform .42s cubic-bezier(.3,.7,.4,1)}
+.body{position:absolute;inset:0;transform-origin:50% 100%;transition:transform .3s,filter .3s}
+.body img{width:100%;height:100%;object-fit:contain;display:block}
+.fig.moving .body{animation:walk .42s ease-in-out infinite}
+.fig.f-fairy .body,.fig.f-dragon .body{animation:hover 1.6s ease-in-out infinite}
+.fig.f-fairy.moving .body,.fig.f-dragon.moving .body{animation:flap .5s ease-in-out infinite}
+.fig.f-car.moving .body{animation:drive .3s linear infinite}
+.fig.f-unicorn.moving .body{animation:gallop .36s ease-in-out infinite}
+.fig.paused .body{animation-play-state:paused}
+.fig.up .lift{transform:translateY(-34px) rotate(-10deg)}
+.fig.down .lift{transform:translateY(12px) rotate(9deg)}
+.fig.f-dog.up .lift{transform:translateY(-38px)}
+.fig.f-dog.down .lift{transform:translateY(10px)}
+.fig.f-dog.down .body{transform:scaleY(.62) scaleX(1.12);animation:none}
+.fig.f-fairy.up .lift,.fig.f-dragon.up .lift{transform:translateY(-36px) rotate(-6deg)}
+.fig.f-fairy.down .lift,.fig.f-dragon.down .lift{transform:translateY(12px) rotate(8deg)}
+/* pause poses */
+.fig.f-lion.sit .body,.fig.f-dog.sit .body{transform:scaleY(.84) scaleX(1.06);animation:none}
+.fig.f-car.sit .body,.fig.f-unicorn.sit .body{animation:none}
+.fig.f-fairy.sit .body,.fig.f-dragon.sit .body{animation:hover 1.6s ease-in-out infinite}
+/* emphasis poses */
+.fig.f-lion.emph .body{animation:none;transform:rotate(-9deg) scale(1.1);filter:drop-shadow(0 0 8px var(--sun)) drop-shadow(0 0 3px var(--sun))}
+.fig.f-dog.emph .body{transform:translateY(-6px) rotate(-14deg) scaleY(1.14);animation:none}
+.fig.f-car.emph .body{filter:drop-shadow(0 0 6px var(--sun))}
+.fig.f-unicorn.emph .body{filter:drop-shadow(0 0 5px var(--sun))}
+.fig.f-fairy.emph .body{filter:drop-shadow(0 0 4px var(--sun))}
+
+/* ground pieces under the figure */
+.ground{position:absolute;left:-30%;width:160%;bottom:-6px;height:40px;opacity:0;transition:opacity .25s;pointer-events:none;overflow:visible}
+.ground path{transition:d .3s}
+.fig.f-lion.up .g-hill-up,.fig.f-lion.down .g-hill-down{opacity:1}
+.fig.f-car.up .g-ramp-up,.fig.f-car.down .g-ramp-down{opacity:1}
+.fig.f-unicorn .g-rainbow{opacity:1}
+.g-rainbow{transition:transform .42s cubic-bezier(.3,.7,.4,1),opacity .25s}
+.fig.f-unicorn.up .g-rainbow{transform:translateY(-22px) rotate(-12deg)}
+.fig.f-unicorn.down .g-rainbow{transform:translateY(8px) rotate(10deg)}
+
+/* effects */
+.fx{position:absolute;pointer-events:none;opacity:0}
+.fx.rays{inset:-30%;border-radius:50%;background:repeating-conic-gradient(var(--sun) 0 8deg,transparent 8deg 26deg);-webkit-mask:radial-gradient(circle,transparent 38%,#000 40%,#000 62%,transparent 64%);mask:radial-gradient(circle,transparent 38%,#000 40%,#000 62%,transparent 64%)}
+.fig.f-lion.emph .fx.rays{animation:pop .9s ease-out}
+.fx.flame{left:78%;top:18%;width:64px;height:26px;border-radius:50% 60% 60% 50%/50%;background:radial-gradient(ellipse at 10% 50%,#fff6c2 0 18%,#ffcf33 30%,#ff8a1e 60%,rgba(255,80,0,0) 75%);transform-origin:0 50%}
+.fig.f-dragon.emph .fx.flame{animation:flame .85s ease-out}
+.fx.beams{right:-6%;top:42%;width:70px;height:34px;transform-origin:0 50%;background:linear-gradient(90deg,rgba(255,226,90,.95),rgba(255,226,90,0));clip-path:polygon(0 38%,100% 0,100% 100%,0 62%)}
+.fig.f-car.emph .fx.beams{animation:pop .9s ease-out;left:88%;right:auto}
+.fx.horn{left:62%;top:-18%;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#fffbe0 0 15%,rgba(255,215,60,.9) 35%,rgba(255,215,60,0) 70%)}
+.fig.f-unicorn.emph .fx.horn{animation:pop .9s ease-out}
+.fx.wand{left:-14%;top:-6%;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#fffbe0 0 14%,rgba(255,205,60,.95) 34%,rgba(255,120,200,0) 70%)}
+.fig.f-fairy.emph .fx.wand{animation:pop .9s ease-out}
+.star{position:absolute;width:12px;height:12px;background:var(--sun);clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);opacity:0}
+.fig.f-unicorn.emph .star,.fig.f-fairy.emph .star{animation:twinkle .9s ease-out}
+.beam-layer{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:visible}
+.beam-layer path{fill:none;stroke-linecap:round}
+
+@keyframes walk{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes flap{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-6px) scaleX(.96)}}
+@keyframes drive{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+@keyframes gallop{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-6px) rotate(-3deg)}60%{transform:translateY(-2px) rotate(2deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.05)}70%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+@keyframes flame{0%{opacity:0;transform:scaleX(.1)}20%{opacity:1;transform:scaleX(1)}70%{opacity:1;transform:scaleX(1.1)}100%{opacity:0;transform:scaleX(1.25)}}
+@keyframes twinkle{0%{opacity:0;transform:scale(.2) rotate(0)}30%{opacity:1;transform:scale(1.2) rotate(40deg)}100%{opacity:0;transform:scale(.6) rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){.fig .body,.parade img{animation:none!important}}
+
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.countdown{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-head);font-size:96px;color:var(--accent);background:color-mix(in srgb,var(--paper) 70%,transparent);z-index:8}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(10,20,35,.45);display:grid;place-items:center;z-index:50;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.overlay .card{max-width:720px;width:100%;max-height:100%;overflow:auto}
+.helpbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;max-width:min(560px,calc(100% - 32px));width:max-content}
+.helpbar .card{padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bigword{font-size:40px;font-weight:700;letter-spacing:.04em}
+
+/* teacher area */
+.teacher{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:820px){.teacher{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label,.field .lbl{font-weight:700;font-size:15px}
+.field small{color:var(--muted);font-size:13px}
+input[type=text],select,textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);width:100%}
+textarea{min-height:110px;resize:vertical;line-height:1.45}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;font-weight:400}
+.seg input{accent-color:var(--accent)}
+.seg label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.comp-pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{padding:3px 10px;border-radius:999px;font-size:14px;border:1px solid var(--line);color:var(--muted)}
+.pill.on{background:var(--leaf-soft);border-color:var(--leaf);color:var(--ink);font-weight:700}
+.report{white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:420px;overflow:auto;line-height:1.5}
+.evalgrp{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;background:var(--paper)}
+.evalgrp h3{font-size:17px;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.evalgrp .pct{font-family:var(--f-read);font-variant-numeric:tabular-nums;font-size:16px}
+.pct.ok{color:var(--leaf)} .pct.no{color:var(--berry)}
+.evalitems{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.evalitems label{display:inline-flex;gap:6px;align-items:center;padding:4px 9px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:14.5px;cursor:pointer}
+.evalitems label:has(input:checked){border-color:var(--leaf);background:var(--leaf-soft)}
+.note{border-left:4px solid var(--sun);background:var(--sun-soft);padding:10px 14px;border-radius:0 12px 12px 0;font-size:15px}
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:60;font-size:15px;max-width:calc(100% - 32px)}
+.stars{display:flex;gap:6px;justify-content:center}
+.stars svg{width:46px;height:46px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6c3-1.5 6-1.5 9 0v13c-3-1.5-6-1.5-9 0z"/><path d="M21 6c-3-1.5-6-1.5-9 0v13c3-1.5 6-1.5 9 0z"/></svg></span>Lesebegleiter</div>
+    <span class="top-spacer"></span>
+    <span class="chip" id="timerChip" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span id="timerTxt">0:00</span></span>
+    <button class="btn ghost small" id="btnTeacher" type="button">Lehrkraft</button>
+  </header>
+
+  <!-- HOME -->
+  <section class="screen" id="s-home">
+    <div class="home">
+      <div class="home-hero">
+        <p class="eyebrow">Freie Lesezeit · Klasse 4</p>
+        <h1>Lies mit mir!</h1>
+        <p style="font-size:20px;max-width:34ch;margin:0">Such dir einen Lesebegleiter aus. Er läuft über deinen Text und zeigt dir, wo du Pausen machst, welche Wörter wichtig sind und wann deine Stimme hoch oder runter geht.</p>
+        <div class="parade" id="parade"></div>
+        <div class="row"><button class="btn big" id="btnStart" type="button">Los geht's</button></div>
+      </div>
+      <aside class="card today">
+        <p class="eyebrow">Heute eingestellt</p>
+        <dl id="todayList"></dl>
+        <p class="muted" style="font-size:14px;margin:14px 0 0">Einstellungen ändern Sie über <b>Lehrkraft</b> oben rechts.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- PICK FIGURE -->
+  <section class="screen" id="s-pick" hidden>
+    <h1 style="font-size:34px">Wer soll dich heute begleiten?</h1>
+    <p class="muted" style="font-size:18px;margin:6px 0 0">Tippe auf deinen Lesebegleiter.</p>
+    <div class="pick-grid" id="pickGrid"></div>
+    <div class="row" style="margin-top:18px"><button class="btn big" id="btnPickGo" type="button" disabled>Weiter</button><button class="btn ghost" data-go="home" type="button">Zurück</button></div>
+  </section>
+
+  <!-- INTRO -->
+  <section class="screen" id="s-intro" hidden>
+    <div class="talk"><img id="introImg" alt=""><div class="bubble" id="introBubble"></div></div>
+    <div class="paper" style="margin-top:18px">
+      <h2>So bewege ich mich</h2>
+      <div class="stage" id="demoStage"></div>
+    </div>
+    <div class="moves" id="introMoves"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn soft" id="btnDemo" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Zeig es mir</button>
+      <button class="btn ghost" id="btnIntroSpeak" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>Vorlesen</button>
+      <span class="top-spacer"></span>
+      <button class="btn big" id="btnIntroGo" type="button">Los geht's</button>
+    </div>
+  </section>
+
+  <!-- READ -->
+  <section class="screen" id="s-read" hidden>
+    <div class="readbar">
+      <div class="steps" id="steps" aria-label="Fortschritt"></div>
+      <span class="task" id="taskTxt"></span>
+    </div>
+    <div class="paper" id="paper">
+      <h2 id="readTitle"></h2>
+      <div class="stage" id="readStage"></div>
+    </div>
+    <div class="controls">
+      <button class="btn big" id="btnGo" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>Start</span></button>
+      <button class="btn ghost" id="btnHold" type="button" hidden>Kurz anhalten</button>
+      <button class="btn soft" id="btnDone" type="button" hidden>Fertig gelesen</button>
+      <span class="top-spacer"></span>
+      <button class="btn ghost small" id="btnWordHelp" type="button" aria-pressed="false">Hilfe bei einem Wort</button>
+      <button class="btn ghost small" id="btnQuit" type="button">Aufhören</button>
+    </div>
+    <p class="muted" id="modeHint" style="font-size:14px;margin:10px 0 0"></p>
+  </section>
+
+  <!-- END -->
+  <section class="screen" id="s-end" hidden>
+    <div class="card" style="text-align:center;max-width:720px;margin:10px auto 0">
+      <div class="stars" id="endStars"></div>
+      <div class="talk" style="margin-top:14px;text-align:left"><img id="endImg" alt=""><div class="bubble" id="endBubble"></div></div>
+      <div class="row" style="justify-content:center;margin-top:18px"><button class="btn" data-go="home" type="button">Zum Start</button><button class="btn ghost" id="btnEndTeacher" type="button">Für die Lehrkraft: Bericht</button></div>
+    </div>
+  </section>
+
+  <!-- TEACHER -->
+  <section class="screen" id="s-teacher" hidden>
+    <div class="row" style="margin-bottom:12px"><h1 style="font-size:30px">Bereich für Lehrkräfte</h1><span class="top-spacer"></span><button class="btn ghost" data-go="home" type="button">Zurück zum Kind</button></div>
+    <div class="teacher">
+      <form class="card" id="setupForm" autocomplete="off">
+        <h2 style="font-size:22px;margin-bottom:14px">Sitzung vorbereiten</h2>
+        <div class="field"><label for="fKennung">Pseudonymisierte Kennung</label><input type="text" id="fKennung" maxlength="40"><small>Keine Klarnamen. Der Lernstand wird unter dieser Kennung auf diesem Gerät gespeichert.</small></div>
+        <div class="field"><span class="lbl">Förderart</span>
+          <div class="seg"><label><input type="radio" name="fVar" id="fVarA" value="A">A · Niveaustufenmodell</label><label><input type="radio" name="fVar" id="fVarB" value="B">B · Einzelkompetenz</label></div></div>
+        <div class="field"><span class="lbl">Niveaustufe</span>
+          <div class="seg"><label><input type="radio" name="fLvl" id="fLvl1" value="1">Stufe 1</label><label><input type="radio" name="fLvl" id="fLvl2" value="2">Stufe 2</label><label><input type="radio" name="fLvl" id="fLvl3" value="3">Stufe 3</label></div>
+          <small id="lvlHelp"></small></div>
+        <div class="field" id="singleWrap"><label for="fSingle">Nur diese Teilkompetenz fördern</label><select id="fSingle"></select></div>
+        <div class="field" id="stageWrap"><label for="fStage">Aktueller Kompetenzschritt</label><select id="fStage"></select><small>Wird nach einer bestandenen Überprüfung (je ≥ 80 %) automatisch erhöht.</small></div>
+        <div class="field"><label for="fText">Lesetext</label><select id="fText"></select><small id="textHelp"></small></div>
+        <div class="field"><span class="lbl">Wie bewegt sich die Figur?</span>
+          <div class="seg"><label><input type="radio" name="fMode" id="fModeT" value="tempo">Gibt das Tempo vor</label><label><input type="radio" name="fMode" id="fModeD" value="dict">Folgt der Stimme (Diktat)</label></div>
+          <small id="modeHelp">„Folgt der Stimme“ nutzt die Spracherkennung des Browsers (Chrome oder Claude-Desktop-App) und erkennt nur die Leseposition, keine Betonung oder Tonhöhe.</small></div>
+        <div class="field"><span class="lbl">Tempo der Figur</span>
+          <div class="seg"><label><input type="radio" name="fTempo" value="60">langsam (60 W/min)</label><label><input type="radio" name="fTempo" value="80">mittel (80 W/min)</label><label><input type="radio" name="fTempo" value="100">flott (100 W/min)</label></div></div>
+        <div class="field"><span class="lbl">Optionen</span>
+          <div class="seg"><label><input type="checkbox" id="fVoice">Figur spricht (Sprachausgabe)</label><label><input type="checkbox" id="fMarks">Zeichen im Text zeigen</label></div></div>
+        <div class="field"><label for="fNotes">Hinweise der Lehrkraft (erscheinen im Bericht)</label><textarea id="fNotes" placeholder="z. B. braucht viel Ermutigung; Hörbeispiel aktiv anbieten"></textarea></div>
+        <div class="row"><button class="btn" type="submit">Speichern</button><span class="muted" id="saveState" style="font-size:14px"></span></div>
+      </form>
+
+      <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+        <div class="card" id="evalCard">
+          <h2 style="font-size:22px">Überprüfung bewerten</h2>
+          <div id="evalBody" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Bericht der letzten Sitzung</h2><button class="btn ghost small" id="btnCopy" type="button">Kopieren</button></div>
+          <div class="report" id="reportBox" style="margin-top:10px" tabindex="0"></div>
+        </div>
+        <div class="card">
+          <h2 style="font-size:22px">Lernstand</h2>
+          <div id="profileBox" style="margin-top:8px"></div>
+        </div>
+        <details class="card">
+          <summary style="cursor:pointer;font-weight:700">Eigenen Text hinzufügen</summary>
+          <div style="margin-top:12px">
+            <div class="field"><label for="cTitle">Titel</label><input type="text" id="cTitle"></div>
+            <div class="field"><label for="cLvl">Niveaustufe</label><select id="cLvl"><option value="1">Stufe 1</option><option value="2">Stufe 2</option><option value="3">Stufe 3</option></select></div>
+            <div class="field"><label for="cBody">Text</label><textarea id="cBody" style="min-height:160px" placeholder="Absätze durch eine Leerzeile trennen.&#10;Markierungen: | Sinneinheit, || Pause, ↗ ↘ ↗↘ Tonhöhe, ⇧ ⇩ Register, **Wort** Betonung.&#10;Ohne Markierungen gelten Punkt = 0,5 s und Komma = 0,25 s Pause."></textarea></div>
+            <div class="row"><button class="btn small" id="btnAddText" type="button">Text hinzufügen</button><span class="muted" id="addState" style="font-size:14px"></span></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="ov" hidden><div class="card" id="ovCard"></div></div>
+<div class="helpbar" id="helpbar" hidden><div class="card" id="helpCard"></div></div>
+
+<script>
+"use strict";
+const TEXTS = __TEXTS__;
+const IMG = __IMGS__;
+
+/* ---------- constants ---------- */
+const ORDER = ["phr","pau","emph","into","tempo"];
+const COMP = {
+  phr:{t:"Phrasierung", kid:"Wörter zusammen lesen", ic:'<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>'},
+  pau:{t:"Pausensetzung", kid:"Pausen machen", ic:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'},
+  emph:{t:"Betonung", kid:"Wichtige Wörter stark machen", ic:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'},
+  into:{t:"Stimmführung / Intonation", kid:"Stimme hoch und runter", ic:'<path d="M3 17l5-6 4 4 4-7 5 5"/>'},
+  tempo:{t:"Lesetempo", kid:"Passendes Tempo", ic:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/>'}
+};
+const STAGES = {1:[["phr"],["phr","pau"],["phr","pau","emph"],["phr","pau","emph","into"],ORDER],
+                2:[["phr","pau"],["phr","pau","emph","into"],ORDER],
+                3:[ORDER]};
+const PARAS_PER_SESSION = {1:3, 2:5, 3:6};
+const FIGS = {
+  lion:{name:"Fiete",kind:"Löwe",
+    w:{walk:"gleichmäßig über die Wörter laufe",pause:"mich kurz hinsetze",emph:"den Kopf hebe und brülle",up:"einen Hügel hinauflaufe",down:"einen Hügel hinunterlaufe",updown:"erst hinauf- und dann hinunterlaufe"}},
+  dog:{name:"Fino",kind:"Hund",
+    w:{walk:"ohne Halt über die Wörter laufe",pause:"Sitz mache",emph:"Männchen mache",up:"hochspringe",down:"mich hinlege",updown:"hochspringe und mich gleich hinlege"}},
+  car:{name:"Ferri",kind:"Rennauto",
+    w:{walk:"ohne Halt über die Wörter fahre",pause:"stehen bleibe",emph:"meine Scheinwerfer leuchten lasse",up:"eine Rampe hochfahre",down:"eine Rampe runterfahre",updown:"hoch- und gleich wieder runterfahre"}},
+  dragon:{name:"Frido",kind:"Drache",
+    w:{walk:"ohne Halt über die Wörter fliege",pause:"in der Luft anhalte",emph:"Feuer speie",up:"nach oben fliege",down:"nach unten fliege",updown:"erst nach oben und dann nach unten fliege"}},
+  fairy:{name:"Feli",kind:"Fee",
+    w:{walk:"ohne Halt über die Wörter schwebe",pause:"in der Luft anhalte",emph:"mit meinem Zauberstab zaubere",up:"nach oben fliege",down:"nach unten gleite",updown:"erst nach oben und dann nach unten fliege"}},
+  unicorn:{name:"Funkel",kind:"Einhorn",
+    w:{walk:"ohne Halt über meinen Regenbogen galoppiere",pause:"stehen bleibe",emph:"mein Horn leuchten lasse",up:"den Regenbogen hinaufgaloppiere",down:"den Regenbogen hinuntergaloppiere",updown:"über einen Regenbogenbogen galoppiere"}}
+};
+const FIG_ORDER = ["lion","dog","car","dragon","fairy","unicorn"];
+const MEAN = {phr:"gehören die Wörter zusammen. Lies sie in einem Rutsch", pau:"machst du eine kleine Pause", emph:"sagst du dieses Wort etwas stärker", up:"geht deine Stimme nach oben", down:"geht deine Stimme nach unten", updown:"geht deine Stimme erst hoch und dann runter"};
+const DEMO = "Am Morgen | lief Lisa **leise** in den **Garten**↘. || Da rief ihre Oma: | ⇧„Kommst du **mit**↗?“ ||";
+
+/* ---------- storage (per device) ---------- */
+const KEY = "lesebegleiter.v1";
+function loadStore(){ try{ const s = JSON.parse(localStorage.getItem(KEY)||"null"); if(s && s.config) return s; }catch(e){} return null; }
+function saveStore(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
+let store = loadStore() || {
+  config:{kennung:"Lesekind-07", variant:"A", level:1, single:"pau", text:"auto", mode:"tempo", tempo:80, voice:true, marks:false, notes:""},
+  profiles:{}, custom:[], lastReport:"", lastCheck:null
+};
+function allTexts(){ return TEXTS.concat(store.custom||[]); }
+function profile(){
+  const k = store.config.kennung || "ohne-Kennung";
+  if(!store.profiles[k]) store.profiles[k] = {stage:{}, progress:{}, done:[], figure:null, sessions:0, history:[]};
+  return store.profiles[k];
+}
+function stageKey(){ return "L"+store.config.level; }
+function activeComps(){
+  const c = store.config;
+  if(c.variant === "B") return [c.single];
+  const st = STAGES[c.level]; const i = Math.min(profile().stage[stageKey()]||0, st.length-1);
+  return st[i];
+}
+
+/* ---------- text parsing ---------- */
+function parsePara(src, unitStart){
+  const marked = /[|↘↗⇧⇩]|\*\*/.test(src);
+  const toks = src.split(/\s+/).filter(Boolean);
+  const words = []; let bold = false; let unit = unitStart;
+  for(const tk of toks){
+    const m = tk.match(/^(\|\|?)([^\p{L}\p{N}]*)$/u);
+    if(m){
+      const prev = words[words.length-1];
+      if(prev){ if(m[1]==="||"){ prev.pause = 0.5; } prev.end = true;
+        if(m[2]){ const rest = m[2].replace(/\*\*/g,""); prev.text += rest; } }
+      if(/\*\*/.test(m[2]||"")) bold = !bold;
+      unit++; continue;
+    }
+    let text = "", em = false, tone = null, reg = null;
+    for(let i=0;i<tk.length;i++){
+      if(tk.startsWith("**",i)){ bold = !bold; i++; continue; }
+      const ch = tk[i];
+      if(ch==="↗"){ if(tk[i+1]==="↘"){ tone="updown"; i++; } else tone = "up"; continue; }
+      if(ch==="↘"){ tone = tone==="up" ? "updown" : "down"; continue; }
+      if(ch==="⇧"||ch==="⇩"){ reg = ch; continue; }
+      if(ch==="|"){ continue; }
+      if(bold && /[\p{L}\p{N}]/u.test(ch)) em = true;
+      text += ch;
+    }
+    if(!text) continue;
+    words.push({text, em, tone, reg, pause:0, unit, end:false});
+  }
+  if(!marked){
+    for(const w of words){
+      if(/[.!?…][“"”»«]?$/.test(w.text)){ w.pause = 0.5; w.end = true; }
+      else if(/[,;:][“"”»«]?$/.test(w.text)){ w.pause = 0.25; w.end = true; }
+      if(/\?[“"”»«]?$/.test(w.text)) w.tone = "up";
+    }
+    let u = unitStart; for(const w of words){ w.unit = u; if(w.end) u++; }
+    unit = u;
+  }
+  return {words, nextUnit: unit+1, marked};
+}
+function norm(s){ return (s||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,""); }
+
+/* ---------- speech output (browser) ---------- */
+let deVoice = null;
+function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); deVoice = vs.find(v=>/^de(-|_)DE/i.test(v.lang) && /google|natural|online/i.test(v.name)) || vs.find(v=>/^de/i.test(v.lang)) || null; }catch(e){} }
+try{ speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); }catch(e){}
+function canSpeak(){ return typeof speechSynthesis !== "undefined"; }
+function speak(text, opts={}){
+  return new Promise(res=>{
+    if(!canSpeak()){ res(false); return; }
+    try{
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "de-DE"; if(deVoice) u.voice = deVoice; u.rate = opts.rate || 0.95; u.pitch = opts.pitch || 1.05;
+      if(opts.onboundary) u.onboundary = opts.onboundary;
+      u.onend = ()=>res(true); u.onerror = ()=>res(false);
+      speechSynthesis.speak(u);
+    }catch(e){ res(false); }
+  });
+}
+function stopSpeak(){ try{ speechSynthesis.cancel(); }catch(e){} }
+function figSay(text){ if(store.config.voice) { stopSpeak(); speak(text); } }
+
+/* ---------- helpers ---------- */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sleep = ms=>new Promise(r=>setTimeout(r,ms));
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.hidden = s.id !== "s-"+id); window.scrollTo(0,0); if(id==="teacher") renderTeacher(); if(id==="home") renderHome(); }
+document.addEventListener("click", e=>{ const g = e.target.closest("[data-go]"); if(g){ abortRun(); stopSpeak(); show(g.dataset.go); } });
+const ICON = (p,fill)=>`<svg viewBox="0 0 24 24" fill="${fill?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+function cleanSentence(words){ return words.map(w=>w.text).join(" "); }
+
+/* ---------- figure ---------- */
+function makeFigure(key){
+  const el = document.createElement("div");
+  el.className = "fig f-"+key;
+  el.innerHTML = `
+    <svg class="ground g-hill-up" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M0 40 C40 40 90 6 160 2 L160 40 Z" fill="var(--hill)"/></svg>
+    <svg class="ground g-hill-down" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M0 2 C70 6 120 40 160 40 L0 40 Z" fill="var(--hill)"/></svg>
+    <svg class="ground g-ramp-up" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M10 40 L150 4 L150 40 Z" fill="var(--ramp)"/></svg>
+    <svg class="ground g-ramp-down" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M10 4 L150 40 L10 40 Z" fill="var(--ramp)"/></svg>
+    <div class="lift">
+      ${key==="unicorn"?`<svg class="ground g-rainbow" viewBox="0 0 160 40" preserveAspectRatio="none" style="bottom:-10px"><rect x="0" y="22" width="160" height="4" fill="#ff6b8a"/><rect x="0" y="26" width="160" height="4" fill="#ffc34d"/><rect x="0" y="30" width="160" height="4" fill="#6fd08c"/><rect x="0" y="34" width="160" height="4" fill="#6aa8ff"/></svg>`:""}
+      <div class="body"><img src="${IMG[key]}" alt=""></div>
+      <div class="fx rays"></div><div class="fx flame"></div><div class="fx beams"></div><div class="fx horn"></div><div class="fx wand"></div>
+      <i class="star" style="left:70%;top:-14%"></i><i class="star" style="left:96%;top:6%;animation-delay:.12s"></i><i class="star" style="left:52%;top:-26%;animation-delay:.22s"></i>
+    </div>`;
+  return el;
+}
+
+/* A Track drives one figure over one rendered text. */
+class Track{
+  constructor(stage, words, figKey, comps, opts={}){
+    this.stage = stage; this.words = words; this.key = figKey; this.comps = new Set(comps);
+    this.visual = opts.visual !== false; this.onWord = opts.onWord || (()=>{});
+    this.idx = -1; this.timers = new Set(); this.fig = null; this.beams = null;
+    if(this.visual){
+      this.fig = makeFigure(figKey); stage.appendChild(this.fig);
+      this.beams = document.createElementNS("http://www.w3.org/2000/svg","svg"); this.beams.setAttribute("class","beam-layer"); stage.appendChild(this.beams);
+      this.place(0, 0);
+    }
+  }
+  el(i){ return this.stage.querySelector(`.w[data-i="${i}"]`); }
+  coords(i){
+    const w = this.el(i); if(!w) return {x:0,y:0};
+    const fw = this.fig.offsetWidth, fh = this.fig.offsetHeight;
+    const lane = parseFloat(getComputedStyle(w).paddingTop);
+    return {x: w.offsetLeft + w.offsetWidth/2 - fw/2, y: w.offsetTop + lane - fh - 16};
+  }
+  place(i, dur){
+    this.idx = i;
+    if(!this.fig) return;
+    const c = this.coords(i);
+    this.fig.style.transitionDuration = (dur||0)+"ms";
+    this.fig.style.transform = `translate(${Math.round(c.x)}px,${Math.round(c.y)}px)`;
+  }
+  later(fn, ms){ const t = setTimeout(()=>{ this.timers.delete(t); fn(); }, ms); this.timers.add(t); }
+  flash(cls, ms){ if(!this.fig) return; this.fig.classList.remove(cls); void this.fig.offsetWidth; this.fig.classList.add(cls); this.later(()=>this.fig && this.fig.classList.remove(cls), ms); }
+  tone(t){
+    if(!this.fig) return;
+    const f = this.fig; f.classList.remove("up","down");
+    if(t==="up"){ f.classList.add("up"); this.later(()=>f.classList.remove("up"), 760); }
+    else if(t==="down"){ f.classList.add("down"); this.later(()=>f.classList.remove("down"), 760); }
+    else if(t==="updown"){ f.classList.add("up"); this.later(()=>{ f.classList.remove("up"); f.classList.add("down"); }, 420); this.later(()=>f.classList.remove("down"), 900); }
+  }
+  beam(i){
+    if(!this.fig || this.key!=="fairy") return;
+    const w = this.el(i); const fx = this.coords(i);
+    const lane = parseFloat(getComputedStyle(w).paddingTop);
+    const sx = fx.x + this.fig.offsetWidth*0.06, sy = fx.y + this.fig.offsetHeight*0.12;
+    const tx = w.offsetLeft + w.offsetWidth + 6, ty = w.offsetTop + lane + 4;
+    const cx = Math.max(sx, tx) + 30, cy = Math.min(sy, ty) - 10;
+    const ns = "http://www.w3.org/2000/svg";
+    const g = document.createElementNS(ns,"g");
+    const mk = (wd,col)=>{ const p = document.createElementNS(ns,"path"); p.setAttribute("d",`M${sx} ${sy} Q${cx} ${cy} ${tx} ${ty}`); p.setAttribute("stroke",col); p.setAttribute("stroke-width",wd); p.style.strokeDasharray="400"; p.style.strokeDashoffset="400"; p.style.transition="stroke-dashoffset .45s ease-out, opacity .4s .5s"; g.appendChild(p); return p; };
+    const a = mk(7,"rgba(255,170,210,.55)"), b = mk(3,"rgba(255,214,70,.95)");
+    const star = document.createElementNS(ns,"circle"); star.setAttribute("cx",tx); star.setAttribute("cy",ty); star.setAttribute("r","5"); star.setAttribute("fill","#ffd447"); star.style.opacity="0"; star.style.transition="opacity .2s .4s"; g.appendChild(star);
+    this.beams.appendChild(g);
+    requestAnimationFrame(()=>{ a.style.strokeDashoffset="0"; b.style.strokeDashoffset="0"; star.style.opacity="1"; });
+    this.later(()=>{ a.style.opacity="0"; b.style.opacity="0"; star.style.opacity="0"; }, 700);
+    this.later(()=>g.remove(), 1400);
+  }
+  glow(i){ const t = this.el(i)?.querySelector(".wt"); if(!t) return; t.classList.remove("glow"); void t.offsetWidth; t.classList.add("glow"); setTimeout(()=>t.classList.remove("glow"), 900); }
+  /* arrive at word i: run the events this word carries (only for active competences) */
+  events(i, opts={}){
+    const w = this.words[i]; if(!w) return [];
+    const fired = [];
+    if(w.em && this.comps.has("emph")){ fired.push("emph"); if(this.visual){ this.flash("emph", 900); this.beam(i); this.glow(i); } }
+    if(w.tone && this.comps.has("into")){ fired.push(w.tone); if(this.visual) this.tone(w.tone); }
+    return fired;
+  }
+  mark(i){
+    this.stage.querySelectorAll(".wt.cur").forEach(e=>e.classList.remove("cur"));
+    for(let k=0;k<=i;k++){ const t=this.el(k)?.querySelector(".wt"); if(t && k<i) t.classList.add("read"); }
+    const t = this.el(i)?.querySelector(".wt"); if(t){ t.classList.add("cur"); }
+  }
+  async sit(ms){ if(!this.fig) { await sleep(ms); return; } this.fig.classList.remove("moving"); this.fig.classList.add("sit"); await sleep(ms); if(this.fig) this.fig.classList.remove("sit"); }
+  setMoving(on){ if(this.fig) this.fig.classList.toggle("moving", !!on); }
+  ensureVisible(i){
+    const w = this.el(i); if(!w) return;
+    const r = w.getBoundingClientRect();
+    if(r.top < 90 || r.bottom > innerHeight - 120) window.scrollBy({top: r.top - innerHeight*0.38, behavior: "smooth"});
+  }
+  destroy(){ for(const t of this.timers) clearTimeout(t); this.timers.clear(); this.fig?.remove(); this.beams?.remove(); this.fig=null; }
+}
+
+/* word timing for the tempo mode */
+function wordMs(w, wpm, tempoActive){
+  const base = 60000 / wpm;
+  const len = norm(w.text).length;
+  let f = 0.62 + Math.min(len, 16) / 11;           // longer words take longer
+  if(tempoActive){ if(len >= 10) f *= 1.18; if(len <= 3) f *= 0.85; }
+  return Math.round(base * f * 0.82);
+}
+
+/* ---------- rendering text ---------- */
+function renderWords(stage, paras, opts={}){
+  // paras: [{words, tag}]
+  stage.innerHTML = "";
+  stage.classList.toggle("phr", !!opts.phr);
+  stage.classList.toggle("showmarks", !!opts.marks);
+  let i = 0; const flat = [];
+  paras.forEach((p)=>{
+    if(p.tag){ const t = document.createElement("div"); t.className = "para-tag"; t.textContent = p.tag; stage.appendChild(t); }
+    const el = document.createElement("p"); el.className = "para";
+    p.words.forEach((w, k)=>{
+      const next = p.words[k+1];
+      const span = document.createElement("span"); span.className = "w"; span.dataset.i = i;
+      const t = document.createElement("span");
+      t.className = "wt u"+(w.unit%2) + (next && next.unit===w.unit ? " cont" : "") + (w.em ? " em" : "");
+      t.textContent = w.text;
+      if(opts.marks){
+        let mk = ""; if(w.tone==="up") mk="↗"; else if(w.tone==="down") mk="↘"; else if(w.tone==="updown") mk="↗↘";
+        if(w.pause>=0.5 && (p.marked!==false)) mk += " ||"; else if(w.end && p.marked!==false) mk += " |";
+        if(mk){ const m = document.createElement("span"); m.className="mk"; m.textContent = mk; t.appendChild(m); }
+      }
+      span.appendChild(t); el.appendChild(span); el.appendChild(document.createTextNode(" "));
+      flat.push(w); i++;
+    });
+    stage.appendChild(el);
+  });
+  return flat;
+}
+
+/* ---------- session state ---------- */
+let S = null;          // current session
+let runToken = 0;      // cancels running animations
+let track = null;
+let dict = null;       // dictation namespace (null if unavailable)
+let dictState = "idle";
+function abortRun(){ runToken++; track?.destroy(); track = null; stopDictation(); hideHelp(); }
+
+function pickText(){
+  const c = store.config, p = profile();
+  const pool = allTexts().filter(t=>t.level===c.level);
+  if(c.text !== "auto"){ const t = allTexts().find(t=>t.title===c.text); if(t) return t; }
+  return pool.find(t=>!p.done.includes(t.title)) || pool[0] || allTexts()[0];
+}
+function buildSession(text){
+  const c = store.config, p = profile();
+  const comps = activeComps();
+  let unit = 0;
+  const paras = text.paras.map(src=>{ const r = parsePara(src, unit); unit = r.nextUnit; return {words:r.words, marked:r.marked}; });
+  let start = p.progress[text.title] || 0;
+  if(start >= paras.length - 1) start = 0;
+  const n = Math.min(PARAS_PER_SESSION[c.level] || 3, paras.length - start);
+  const idx = []; for(let k=0;k<n;k++) idx.push(start+k);
+  const steps = [{paras:[idx[0]], kind:"first"}];
+  for(let k=1;k<idx.length;k++) steps.push({paras:[idx[k-1], idx[k]], kind:"pair"});
+  const checkPara = (start+n < paras.length) ? start+n : idx[idx.length-1];
+  return {text, paras, comps, steps, step:0, checkPara, startPara:start, nParas:n,
+    t0: Date.now(), log:{attempts:0, hints:{}, listen:0, why:0, help:[], stalls:[], wpm:[]}, figure:p.figure||"lion", quitEarly:false, checked:false, hintTurn:0};
+}
+
+/* ---------- HOME ---------- */
+function renderHome(){
+  $("#parade").innerHTML = FIG_ORDER.map(k=>`<img src="${IMG[k]}" alt="${FIGS[k].kind} ${FIGS[k].name}">`).join("");
+  const c = store.config, t = pickText();
+  const comps = activeComps();
+  $("#todayList").innerHTML = `
+    <dt>Kennung</dt><dd>${esc(c.kennung)}</dd>
+    <dt>Förderart</dt><dd>${c.variant==="A" ? "A · Niveaustufe "+c.level : "B · nur "+esc(COMP[c.single].t)}</dd>
+    <dt>Text</dt><dd>${esc(t ? t.title : "–")}</dd>
+    <dt>Heute aktiv</dt><dd><span class="comp-pills">${ORDER.map(k=>`<span class="pill ${comps.includes(k)?"on":""}">${COMP[k].t.split(" /")[0]}</span>`).join("")}</span></dd>
+    <dt>Figur</dt><dd>${c.mode==="dict" ? "folgt der Stimme" : "gibt das Tempo vor ("+c.tempo+" W/min)"}</dd>`;
+}
+$("#btnStart").addEventListener("click", ()=>{ stopSpeak(); renderPick(); show("pick"); });
+
+/* ---------- PICK ---------- */
+let pickSel = null;
+function renderPick(){
+  pickSel = profile().figure;
+  $("#pickGrid").innerHTML = FIG_ORDER.map(k=>`<button type="button" class="pick" data-fig="${k}" aria-pressed="${pickSel===k}"><img src="${IMG[k]}" alt=""><b>${FIGS[k].name}</b><span>${FIGS[k].kind}</span></button>`).join("");
+  $("#btnPickGo").disabled = !pickSel;
+}
+$("#pickGrid").addEventListener("click", e=>{
+  const b = e.target.closest(".pick"); if(!b) return;
+  pickSel = b.dataset.fig;
+  document.querySelectorAll(".pick").forEach(x=>x.setAttribute("aria-pressed", x===b));
+  $("#btnPickGo").disabled = false;
+  figSay("Hallo, ich bin "+FIGS[pickSel].name+"!");
+});
+$("#btnPickGo").addEventListener("click", ()=>{
+  const p = profile(); const first = !p.figure || p.figure !== pickSel || !p.sessions;
+  p.figure = pickSel; saveStore();
+  S = buildSession(pickText()); S.figure = pickSel; S.firstTime = first;
+  renderIntro(); show("intro"); figSay(S.introText);
+});
+
+/* ---------- INTRO ---------- */
+function moveCards(comps, figKey){
+  const F = FIGS[figKey]; const out = [];
+  if(comps.includes("phr")) out.push({k:"phr", t:"Wenn ich "+F.w.walk+" …", s:"… und die Wörter dieselbe Farbe haben, gehören sie zusammen. Lies sie in einem Rutsch."});
+  if(comps.includes("pau")) out.push({k:"pau", t:"Wenn ich "+F.w.pause+" …", s:"… machst du eine kleine Pause."});
+  if(comps.includes("emph")) out.push({k:"emph", t:"Wenn ich "+F.w.emph+" …", s:"… und das Wort leuchtet, sagst du es etwas stärker."});
+  if(comps.includes("into")) { out.push({k:"up", t:"Wenn ich "+F.w.up+" …", s:"… geht deine Stimme nach oben."}); out.push({k:"down", t:"Wenn ich "+F.w.down+" …", s:"… geht deine Stimme nach unten."}); }
+  if(comps.includes("tempo")) out.push({k:"tempo", t:"Mein Tempo …", s:"… zeigt dir, wie schnell du lesen kannst. Schwere Stellen langsamer, leichte flüssiger."});
+  return out;
+}
+function renderIntro(){
+  const F = FIGS[S.figure]; const comps = S.comps;
+  $("#introImg").src = IMG[S.figure];
+  const KID2 = {phr:"Wörter zusammen lesen", pau:"Pausen machen", emph:"wichtige Wörter stark machen", into:"die Stimme hoch und runter bewegen", tempo:"ein passendes Tempo finden"};
+  const kidList = comps.map(k=>KID2[k]);
+  const listTxt = kidList.length>1 ? kidList.slice(0,-1).join(", ")+" und "+kidList[kidList.length-1] : kidList[0];
+  const hello = S.firstTime
+    ? `Hallo! Ich bin ${F.name}, dein Lesebegleiter! Gemeinsam entdecken wir, wie du mit Pausen, Betonungen und deiner Stimme eine Geschichte lebendig machen kannst.`
+    : `Hallo! Schön, dass du wieder da bist!`;
+  const today = `Heute üben wir: ${listTxt}. Schau mal, wie ich mich bewege. Dann probieren wir es zusammen aus!`;
+  S.introText = hello+" "+today;
+  $("#introBubble").innerHTML = `<p>${esc(hello)}</p><p>${esc(today)}</p>`;
+  $("#introMoves").innerHTML = moveCards(comps, S.figure).map(m=>`<div class="move" data-k="${m.k}"><span class="dot">${ICON(COMP[m.k]?.ic || (m.k==="up"?'<path d="M12 19V5M6 11l6-6 6 6"/>':'<path d="M12 5v14M6 13l6 6 6-6"/>'))}</span><div><b>${esc(m.t)}</b><small>${esc(m.s)}</small></div></div>`).join("");
+  const r = parsePara(DEMO, 0);
+  const flat = renderWords($("#demoStage"), [{words:r.words, marked:true}], {phr:comps.includes("phr"), marks:store.config.marks});
+  S.demoWords = flat;
+  track?.destroy(); track = new Track($("#demoStage"), flat, S.figure, comps);
+}
+async function playDemo(){
+  const my = ++runToken; const comps = S.comps;
+  track?.destroy(); track = new Track($("#demoStage"), S.demoWords, S.figure, comps);
+  const cards = [...document.querySelectorAll("#introMoves .move")];
+  const lit = k=>cards.forEach(c=>c.classList.toggle("on", c.dataset.k===k));
+  await sleep(300);
+  for(let i=0;i<S.demoWords.length;i++){
+    if(my!==runToken) return;
+    const w = S.demoWords[i];
+    const d = i===0?0:900;
+    track.setMoving(true); track.place(i, d);
+    if(comps.includes("phr")) lit("phr");
+    await sleep(d*0.75);
+    if(my!==runToken) return;
+    const ev = track.events(i);
+    if(ev.includes("emph")) lit("emph");
+    if(ev.includes("up")||ev.includes("updown")) lit("up");
+    if(ev.includes("down")) lit("down");
+    await sleep(d*0.25 + (ev.length? 700:0));
+    if(w.pause && comps.includes("pau")){ lit("pau"); await track.sit(900); }
+  }
+  track.setMoving(false); lit(null);
+}
+$("#btnDemo").addEventListener("click", playDemo);
+$("#btnIntroSpeak").addEventListener("click", ()=>{ stopSpeak(); speak(S.introText); });
+$("#btnIntroGo").addEventListener("click", ()=>{ runToken++; stopSpeak(); startTimer(); startStep(); });
+
+/* ---------- timer ---------- */
+let timerInt = null;
+function startTimer(){
+  $("#timerChip").hidden = false;
+  clearInterval(timerInt);
+  timerInt = setInterval(()=>{ if(!S) return; const s = Math.floor((Date.now()-S.t0)/1000); $("#timerTxt").textContent = Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }, 1000);
+}
+function stopTimer(){ clearInterval(timerInt); $("#timerChip").hidden = true; }
+
+/* ---------- READ ---------- */
+function renderSteps(){
+  const total = S.steps.length + 1;
+  $("#steps").innerHTML = Array.from({length: total}, (_,k)=>`<i class="${k < S.step ? "done" : k===S.step ? "now" : ""}" title="${k===total-1?"Zeig, was du kannst":"Teil "+(k+1)}"></i>`).join("");
+}
+function startStep(){
+  abortRun();
+  if($("#s-read").hidden) show("read"); else window.scrollTo(0,0);
+  const isCheck = S.step >= S.steps.length;
+  const st = isCheck ? {paras:[S.checkPara], kind:"check"} : S.steps[S.step];
+  S.cur = st;
+  renderSteps();
+  $("#readTitle").textContent = S.text.title;
+  const paras = st.paras.map((pi, k)=>({words:S.paras[pi].words, marked:S.paras[pi].marked, tag: st.kind==="pair" ? (k===0 ? "Noch einmal" : "Neuer Teil") : ""}));
+  const visual = !isCheck;
+  S.flat = renderWords($("#readStage"), paras, {phr: visual && S.comps.includes("phr"), marks: visual && store.config.marks});
+  const tasks = {first:"Lies diesen Teil.", pair:"Lies den ersten Teil noch einmal und dann den neuen Teil.", check:"Jetzt zeigst du, was du kannst!"};
+  $("#taskTxt").textContent = tasks[st.kind];
+  track = new Track($("#readStage"), S.flat, S.figure, S.comps, {visual});
+  setGo("start");
+  $("#btnDone").hidden = true; $("#btnHold").hidden = true;
+  const dictOn = store.config.mode==="dict" && dict;
+  $("#modeHint").textContent = isCheck
+    ? "Ich schaue nur zu und bin ganz leise. Lies so, wie du es geübt hast. Tippe auf „Start“, wenn du bereit bist."
+    : dictOn ? "Tippe auf „Start“ und lies laut. Ich folge deiner Stimme." : "Tippe auf „Start“. Lies mit mir mit – ich zeige dir das Tempo.";
+  if(store.config.mode==="dict" && !dict) $("#modeHint").textContent += " (Spracherkennung ist hier nicht verfügbar, darum gebe ich das Tempo vor.)";
+  if(isCheck){ figSay("Jetzt zeigst du, was du kannst! Ich schaue nur zu und bin ganz leise."); }
+  else if(S.step>0 && st.kind==="pair"){ /* spoken in feedback */ }
+  S.readStart = 0;
+}
+function setGo(state){
+  const b = $("#btnGo"); b.dataset.state = state;
+  b.querySelector("span").textContent = state==="start" ? "Start" : state==="again" ? "Nochmal" : "Start";
+  b.hidden = state==="hidden";
+}
+$("#btnGo").addEventListener("click", ()=>{ stopSpeak(); beginReading(); });
+$("#btnDone").addEventListener("click", ()=>finishReading());
+$("#btnHold").addEventListener("click", ()=>{
+  if(!S) return; S.hold = !S.hold; $("#btnHold").textContent = S.hold ? "Weiter" : "Kurz anhalten";
+  if(track?.fig) track.fig.classList.toggle("paused", S.hold);
+});
+
+async function beginReading(){
+  const my = ++runToken;
+  const isCheck = S.cur.kind==="check";
+  setGo("hidden"); S.hold = false; $("#btnHold").textContent = "Kurz anhalten";
+  S.log.attempts++; S.stallWords = [];
+  // countdown
+  const cd = document.createElement("div"); cd.className = "countdown"; $("#paper").appendChild(cd);
+  for(const n of ["3","2","1"]){ cd.textContent = n; await sleep(650); if(my!==runToken){ cd.remove(); return; } }
+  cd.remove();
+  S.readStart = Date.now();
+  $("#btnDone").hidden = false;
+  if(store.config.mode==="dict" && dict){ startDictation(my); return; }
+  if(isCheck){ return; }            // during the check nothing moves; child taps "Fertig gelesen"
+  $("#btnHold").hidden = false;
+  await runTempo(my);
+}
+async function runTempo(my){
+  const comps = S.comps; const wpm = store.config.tempo; const tempoOn = comps.includes("tempo");
+  const W = S.flat;
+  track.place(0,0);
+  for(let i=0;i<W.length;i++){
+    while(S.hold){ await sleep(120); if(my!==runToken) return; }
+    if(my!==runToken) return;
+    const w = W[i]; const d = i===0 ? 250 : wordMs(w, wpm, tempoOn);
+    track.setMoving(true); track.place(i, d); track.mark(i); track.ensureVisible(i);
+    track.events(i);
+    await sleep(d);
+    if(my!==runToken) return;
+    if(w.pause && comps.includes("pau")){ await track.sit(w.pause*1000); }
+    else if(w.end && !comps.includes("pau")){ await sleep(80); }
+  }
+  track.setMoving(false); track.mark(W.length);
+  await sleep(900);
+  if(my!==runToken) return;
+  finishReading();
+}
+
+/* --- dictation: the figure follows the child's voice --- */
+let heardFinal = "";
+async function startDictation(my){
+  heardFinal = ""; S.dIdx = -1; S.lastProgress = Date.now();
+  try{ await dict.start(); }
+  catch(e){
+    toast(e && e.code==="not_granted" ? "Das Mikrofon ist nicht freigegeben. Ich gebe jetzt das Tempo vor." : "Spracherkennung startet nicht. Ich gebe das Tempo vor.");
+    $("#btnHold").hidden = false; await runTempo(my); return;
+  }
+  stallLoop(my);
+}
+function stopDictation(){ if(dict && dictState==="listening"){ dict.stop().catch(()=>{}); } }
+function onHeard(text){
+  if(!S || !S.flat || !track) return;
+  const heard = (text||"").split(/\s+/).map(norm).filter(Boolean);
+  if(!heard.length) return;
+  const W = S.flat.map(w=>norm(w.text)); const cur = S.dIdx;
+  let best = -1;
+  const last = heard[heard.length-1], prev = heard[heard.length-2];
+  for(let j=cur+1; j<Math.min(W.length, cur+9); j++){
+    if(W[j]===last && (j===0 || !prev || W[j-1]===prev || j===cur+1)) best = j;
+  }
+  if(best < 0){ // loose match on prefix (long words are often split)
+    for(let j=cur+1; j<Math.min(W.length, cur+4); j++){ if(last.length>=4 && W[j].startsWith(last.slice(0,4))) { best = j; break; } }
+  }
+  if(best > cur) advanceTo(best);
+}
+async function advanceTo(target){
+  const my = runToken;
+  while(S.dIdx < target){
+    if(my!==runToken) return;
+    S.dIdx++;
+    const i = S.dIdx, w = S.flat[i];
+    if(track.visual){ track.setMoving(true); track.place(i, 260); track.mark(i); track.ensureVisible(i); track.events(i); }
+    S.lastProgress = Date.now(); hideHelp();
+    if(track.visual && w.pause && S.comps.includes("pau")) { track.sit(500); }
+    await sleep(120);
+  }
+  if(track) track.setMoving(false);
+  if(S.dIdx >= S.flat.length-1){ setTimeout(()=>{ if(my===runToken) finishReading(); }, 1200); }
+}
+async function stallLoop(my){
+  while(my===runToken){
+    await sleep(1000);
+    if(my!==runToken || !S || S.cur?.kind==="done") return;
+    if(Date.now() - S.lastProgress > 6000 && $("#helpbar").hidden){
+      const w = S.flat[S.dIdx+1]; if(!w) continue;
+      S.log.stalls.push(w.text); S.stallWords.push(w.text); offerHelp(S.dIdx+1);
+    }
+  }
+}
+
+/* --- help with a word (decoding; kept apart from prosody) --- */
+function syllables(word){
+  const s = word.replace(/[^\p{L}-]/gu,"");
+  const parts = s.match(/[^aeiouäöüyAEIOUÄÖÜY]*(?:au|ei|eu|äu|ie|[aeiouäöüyAEIOUÄÖÜY])+(?:[^aeiouäöüyAEIOUÄÖÜY]*$|[^aeiouäöüyAEIOUÄÖÜY](?=[^aeiouäöüyAEIOUÄÖÜY]))?/gi);
+  return parts && parts.join("") === s ? parts.join("·") : s;
+}
+function offerHelp(i){
+  const w = S.flat[i];
+  $("#helpCard").innerHTML = `<img src="${IMG[S.figure]}" alt="" style="width:44px;height:auto"><span style="font-size:18px">Brauchst du Hilfe bei diesem Wort?</span><button class="btn small" id="hYes" type="button">Ja, bitte</button><button class="btn ghost small" id="hNo" type="button">Nein, geht schon</button>`;
+  $("#helpbar").hidden = false;
+  $("#hYes").onclick = ()=>wordHelp(i, true);
+  $("#hNo").onclick = ()=>{ hideHelp(); if(S) S.lastProgress = Date.now(); };
+  figSay("Brauchst du Hilfe bei diesem Wort?");
+}
+function wordHelp(i, fromStall){
+  const w = S.flat[i]; const clean = w.text.replace(/[^\p{L}\p{N}-]/gu,"");
+  if(!S.log.help.includes(clean)) S.log.help.push(clean);
+  $("#helpCard").innerHTML = `<span class="bigword">${esc(syllables(clean))}</span><button class="btn small" id="hSay" type="button">Nochmal hören</button><button class="btn ghost small" id="hOk" type="button">Danke, weiter</button>`;
+  $("#helpbar").hidden = false;
+  stopSpeak(); speak(clean, {rate:0.75});
+  $("#hSay").onclick = ()=>{ stopSpeak(); speak(clean, {rate:0.7}); };
+  $("#hOk").onclick = ()=>{ hideHelp(); if(S) S.lastProgress = Date.now(); };
+}
+function hideHelp(){ $("#helpbar").hidden = true; }
+$("#btnWordHelp").addEventListener("click", ()=>{
+  const on = $("#btnWordHelp").getAttribute("aria-pressed")!=="true";
+  $("#btnWordHelp").setAttribute("aria-pressed", on); $("#readStage").classList.toggle("taphelp", on);
+  $("#btnWordHelp").textContent = on ? "Tippe auf das Wort" : "Hilfe bei einem Wort";
+  if(on) toast("Tippe auf das Wort, das du hören möchtest.");
+});
+$("#readStage").addEventListener("click", e=>{
+  if(!$("#readStage").classList.contains("taphelp")) return;
+  const w = e.target.closest(".w"); if(!w) return;
+  wordHelp(+w.dataset.i, false);
+  $("#btnWordHelp").setAttribute("aria-pressed","false"); $("#readStage").classList.remove("taphelp"); $("#btnWordHelp").textContent = "Hilfe bei einem Wort";
+});
+
+/* --- after a reading attempt --- */
+function finishReading(){
+  if(!S || !S.cur) return;
+  const my = ++runToken; stopDictation(); hideHelp();
+  track?.setMoving(false);
+  $("#btnDone").hidden = true; $("#btnHold").hidden = true;
+  if(S.readStart){ const mins = (Date.now()-S.readStart)/60000; if(mins>0.05 && store.config.mode==="dict" && dict && S.dIdx>=S.flat.length*0.8) S.log.wpm.push(Math.round(S.flat.length/mins)); }
+  if(S.cur.kind==="check"){ S.checked = true; endSession(false); return; }
+  showFeedback();
+}
+
+/* pick a concrete spot in the newest part for the hint */
+function pickExample(comp){
+  const st = S.cur; const pi = st.paras[st.paras.length-1];
+  const W = S.paras[pi].words;
+  const offset = S.flat.length - W.length;
+  const pickFrom = arr=>arr.length ? arr[Math.floor(arr.length/2)] : null;
+  if(comp==="pau"){ const c = W.map((w,k)=>({w,k})).filter(o=>o.w.pause>0 && o.k<W.length-1); const o = pickFrom(c) || pickFrom(W.map((w,k)=>({w,k})).filter(o=>o.w.pause>0)); return o && {i:offset+o.k, word:o.w.text, move:"pause"}; }
+  if(comp==="emph"){ const o = pickFrom(W.map((w,k)=>({w,k})).filter(o=>o.w.em)); return o && {i:offset+o.k, word:o.w.text, move:"emph"}; }
+  if(comp==="into"){
+    const all = W.map((w,k)=>({w,k})).filter(o=>o.w.tone);
+    const o = all.find(o=>o.w.tone==="up") || all.find(o=>o.w.tone==="updown") || pickFrom(all);
+    return o && {i:offset+o.k, word:o.w.text, move:o.w.tone, sentence: sentenceAround(W, o.k)};
+  }
+  if(comp==="phr"){
+    const units = {}; W.forEach((w,k)=>{ (units[w.unit] = units[w.unit] || []).push(k); });
+    const list = Object.values(units).filter(u=>u.length>=3);
+    const u = pickFrom(list) || Object.values(units)[0];
+    return u && {i:offset+u[0], word: u.map(k=>W[k].text).join(" "), move:"walk", unitIdx:u.map(k=>offset+k)};
+  }
+  return {i:offset, word:W[0]?.text||"", move:"walk"};
+}
+function sentenceAround(W, k){
+  let a = k; while(a>0 && !(W[a-1].pause>=0.5)) a--;
+  let b = k; while(b<W.length-1 && !(W[b].pause>=0.5)) b++;
+  return W.slice(a,b+1).map(w=>w.text).join(" ");
+}
+const PRAISE_T = ["Schön, dass du so gut mitgelesen hast!","Prima, du bist drangeblieben!","Toll, wie du mitgelesen hast!"];
+function praise(){
+  const stalls = S.stallWords?.length || 0;
+  if(store.config.mode==="dict" && dict && S.dIdx >= S.flat.length*0.9) return stalls ? "Super, du hast den ganzen Teil geschafft – auch die schweren Wörter!" : "Super, du hast den ganzen Teil ohne lange Stopps gelesen!";
+  return PRAISE_T[S.log.attempts % PRAISE_T.length];
+}
+function chooseFocus(){
+  const cand = S.comps.filter(c=>c!=="tempo" || S.comps.length===1);
+  const c = cand[S.hintTurn % cand.length] || S.comps[0];
+  S.hintTurn++;
+  return c;
+}
+function hintText(comp, ex){
+  const F = FIGS[S.figure];
+  if(comp==="tempo") return `Achte auf mein Tempo: Bei schweren Stellen werde ich langsamer. Lies ungefähr so schnell wie ich – nicht hetzen!`;
+  if(!ex) return `Achte beim nächsten Lesen auf meine Bewegungen.`;
+  const mv = ex.move==="walk" ? "walk" : ex.move;
+  const mean = comp==="phr" ? MEAN.phr : comp==="pau" ? MEAN.pau : comp==="emph" ? MEAN.emph : MEAN[ex.move];
+  const at = comp==="phr" ? `zum Beispiel bei „${ex.word}“` : comp==="pau" ? `zum Beispiel nach „${ex.word}“` : `zum Beispiel bei „${ex.word}“`;
+  return `Achte darauf: Wenn ich ${F.w[mv]}, dann ${mean} – ${at}.`;
+}
+function whyText(comp, ex){
+  const w = ex ? ex.word : "";
+  switch(comp){
+    case "pau": return `Nach „${w}“ ist ein Gedanke zu Ende. Eine kleine Pause hilft deinen Zuhörern, das Gehörte zu verstehen. Ohne Pause rutschen die Gedanken ineinander. Mitten in Wortgruppen, die zusammengehören, machst du aber keine Pause.`;
+    case "emph": return `„${w}“ ist in diesem Satz besonders wichtig. Es ist das Wort, das etwas Neues oder Besonderes sagt. Wenn du es etwas stärker sagst, merken deine Zuhörer sofort, worauf es ankommt. Liest du alle Wörter gleich, klingt der Text schnell langweilig.`;
+    case "into":
+      if(ex?.move==="up") return `„${ex.sentence}“ – auf diese Frage kann man mit Ja oder Nein antworten. Bei solchen Fragen geht die Stimme am Ende nach oben. So hören deine Zuhörer: Hier wird etwas gefragt. Bei Fragen mit W-Wörtern wie „wer“ oder „warum“ geht die Stimme dagegen oft nach unten.`;
+      if(ex?.move==="updown") return `Bei „${w}“ geht die Stimme erst hoch und dann wieder runter. So klingt das Wort aufgeregt, überrascht oder ganz besonders wichtig. Das passt zu Ausrufen und spannenden Stellen. Probier es aus: Es klingt gleich viel lebendiger.`;
+      return `Bei „${w}“ ist der Satz zu Ende. Am Ende eines erzählenden Satzes geht die Stimme nach unten. So hören deine Zuhörer: Dieser Gedanke ist fertig. Bleibt die Stimme oben, klingt es, als käme noch etwas.`;
+    case "phr": return `„${w}“ gehört zusammen und ergibt zusammen einen Sinn. Wenn du diese Wörter in einem Rutsch liest, verstehen deine Zuhörer sie besser. Machst du mittendrin eine Pause, klingt es abgehackt. Die gleiche Farbe im Text zeigt dir, was zusammengehört.`;
+    default: return `Schwierige Stellen darfst du langsamer lesen, leichte Stellen etwas flüssiger. Wenn du hetzt, kommen deine Zuhörer nicht mit. Wenn du sehr langsam liest, verlieren sie den Faden. Mein Tempo zeigt dir, was gut passt.`;
+  }
+}
+function showFeedback(){
+  const comp = chooseFocus(); const ex = pickExample(comp);
+  S.log.hints[comp] = (S.log.hints[comp]||0) + 1;
+  const last = S.step >= S.steps.length - 1;
+  const timeUp = (Date.now() - S.t0) > 20*60000;
+  const next = (last || timeUp) ? "Gleich liest du noch einen Teil ganz allein – ich schaue nur zu." : "Lies den Teil gleich noch einmal und dann den nächsten Teil.";
+  const msg = `${praise()} ${hintText(comp, ex)}`;
+  S.fb = {comp, ex, msg, next};
+  openOverlay(`
+    <div class="talk"><img src="${IMG[S.figure]}" alt=""><div class="bubble"><p>${esc(msg)}</p><p class="muted" style="font-size:17px">${esc(next)}</p><p id="whyBox" hidden style="font-size:18px"></p></div></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn soft" id="fShow" type="button">${ICON('<path d="M8 5v14l11-7z"/>',true)}Zeig es mir</button>
+      <button class="btn soft" id="fListen" type="button">${ICON('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>')}Hörbeispiel</button>
+      <button class="btn ghost" id="fWhy" type="button">Warum?</button>
+      <span class="top-spacer"></span>
+      <button class="btn big" id="fNext" type="button">Weiter</button>
+    </div>`);
+  figSay(msg+" "+next);
+  $("#fShow").onclick = ()=>{ closeOverlay(true); demoSpot(comp, ex).then(()=>reopenFeedback()); };
+  $("#fListen").onclick = ()=>{ S.log.listen++; closeOverlay(true); listenExample().then(()=>reopenFeedback()); };
+  $("#fWhy").onclick = ()=>{ S.log.why++; const b = $("#whyBox"); b.hidden = false; b.textContent = whyText(comp, ex); figSay(b.textContent); $("#fWhy").disabled = true; };
+  $("#fNext").onclick = ()=>{ closeOverlay(); stopSpeak(); nextStep(timeUp); };
+}
+function reopenFeedback(){
+  if(!S?.fb) return; const {comp, ex, msg, next} = S.fb;
+  openOverlay(`
+    <div class="talk"><img src="${IMG[S.figure]}" alt=""><div class="bubble"><p>${esc(msg)}</p><p class="muted" style="font-size:17px">${esc(next)}</p></div></div>
+    <div class="row" style="margin-top:16px"><button class="btn soft" id="fShow" type="button">Nochmal zeigen</button><button class="btn soft" id="fListen" type="button">Hörbeispiel</button><button class="btn ghost" id="fWhy" type="button">Warum?</button><span class="top-spacer"></span><button class="btn big" id="fNext" type="button">Weiter</button></div>
+    <p id="whyBox" hidden style="font-size:18px;margin:12px 0 0"></p>`);
+  const timeUp = (Date.now() - S.t0) > 20*60000;
+  $("#fShow").onclick = ()=>{ closeOverlay(true); demoSpot(comp, ex).then(()=>reopenFeedback()); };
+  $("#fListen").onclick = ()=>{ S.log.listen++; closeOverlay(true); listenExample().then(()=>reopenFeedback()); };
+  $("#fWhy").onclick = ()=>{ S.log.why++; const b = $("#whyBox"); b.hidden = false; b.textContent = whyText(comp, ex); figSay(b.textContent); $("#fWhy").disabled = true; };
+  $("#fNext").onclick = ()=>{ closeOverlay(); stopSpeak(); nextStep(timeUp); };
+}
+/* visual hint: the figure replays the movement at the example spot */
+async function demoSpot(comp, ex){
+  const my = ++runToken; stopSpeak();
+  track?.destroy(); track = new Track($("#readStage"), S.flat, S.figure, S.comps);
+  if(!ex) return;
+  const from = Math.max(0, (comp==="phr" && ex.unitIdx ? ex.unitIdx[0] : ex.i) - 2);
+  track.place(from, 0); track.ensureVisible(from); await sleep(500);
+  const end = comp==="phr" && ex.unitIdx ? ex.unitIdx[ex.unitIdx.length-1] + 1 : Math.min(S.flat.length-1, ex.i + 1);
+  for(let i=from;i<=end && i<S.flat.length;i++){
+    if(my!==runToken) return;
+    const d = i===from ? 0 : 700; track.setMoving(true); track.place(i, d); track.mark(i);
+    await sleep(d*0.8); track.events(i); await sleep(d*0.2 + 200);
+    if(S.flat[i].pause && S.comps.includes("pau")) await track.sit(900);
+  }
+  track.setMoving(false); await sleep(500);
+}
+/* optional listening example: browser speech, figure moves along */
+async function listenExample(){
+  const my = ++runToken; stopSpeak();
+  track?.destroy(); track = new Track($("#readStage"), S.flat, S.figure, S.comps);
+  if(!canSpeak()){ toast("Sprachausgabe ist in diesem Browser nicht verfügbar."); return; }
+  // split into segments at the explicit pauses, speak them one after another
+  const segs = []; let cur = [];
+  S.flat.forEach((w,i)=>{ cur.push(i); if(w.pause>=0.5 || i===S.flat.length-1){ segs.push(cur); cur = []; } });
+  for(const seg of segs){
+    if(my!==runToken) return;
+    const text = seg.map(i=>S.flat[i].text).join(" ");
+    const starts = []; let pos = 0; seg.forEach(i=>{ starts.push(pos); pos += S.flat[i].text.length + 1; });
+    let gotBoundary = false, lastI = -1;
+    const go = i=>{ if(i===lastI || my!==runToken) return; lastI = i; track.setMoving(true); track.place(i, 220); track.mark(i); track.ensureVisible(i); track.events(i); };
+    go(seg[0]);
+    const est = setInterval(()=>{ if(gotBoundary) return; const nx = seg.indexOf(lastI)+1; if(nx < seg.length) go(seg[nx]); }, 380);
+    await speak(text, {rate:0.9, onboundary:e=>{ if(e.name && e.name!=="word") return; gotBoundary = true; let k = 0; while(k+1<starts.length && starts[k+1] <= e.charIndex) k++; go(seg[k]); }});
+    clearInterval(est);
+    if(my!==runToken) return;
+    track.setMoving(false);
+    const lw = S.flat[seg[seg.length-1]];
+    if(lw.pause) await track.sit(500);
+  }
+}
+function nextStep(timeUp){
+  S.step++;
+  if(timeUp && S.step < S.steps.length) S.step = S.steps.length;   // time is up: go straight to the check
+  startStep();
+}
+
+/* --- quit / too hard --- */
+$("#btnQuit").addEventListener("click", ()=>{
+  const wasHold = S?.hold; if(S) S.hold = true;
+  openOverlay(`
+    <div class="talk"><img src="${IMG[S.figure]}" alt=""><div class="bubble"><p>Wir sind schon so weit gekommen! Schaffst du noch einen Teil?</p></div></div>
+    <div class="row" style="margin-top:16px"><button class="btn" id="qGo" type="button">Ja, ich lese weiter</button><button class="btn soft" id="qBreak" type="button">Kurze Pause</button><button class="btn ghost" id="qHard" type="button">Der Text ist zu schwer</button><button class="btn ghost" id="qStop" type="button">Ich höre auf</button></div>`);
+  figSay("Wir sind schon so weit gekommen! Schaffst du noch einen Teil?");
+  $("#qGo").onclick = ()=>{ closeOverlay(); if(S) S.hold = false; };
+  $("#qBreak").onclick = ()=>{
+    $("#ovCard").innerHTML = `<div class="talk"><img src="${IMG[S.figure]}" alt=""><div class="bubble"><p>Okay, wir machen eine kurze Pause. Strecke dich mal und atme tief durch. Wenn du bereit bist, tippe auf „Weiter“.</p></div></div><div class="row" style="margin-top:16px"><button class="btn big" id="qBack" type="button">Weiter</button></div>`;
+    $("#qBack").onclick = ()=>{ closeOverlay(); if(S) S.hold = false; };
+  };
+  $("#qHard").onclick = ()=>{
+    const lower = allTexts().filter(t=>t.level < S.text.level);
+    const easier = lower.find(t=>!profile().done.includes(t.title)) || lower[0];
+    if(!easier){ $("#ovCard").querySelector(".bubble").innerHTML = "<p>Einen leichteren Text habe ich gerade nicht. Wollen wir diesen Teil noch einmal ganz langsam zusammen lesen?</p>"; store.config.tempo = 60; return; }
+    S.log.tooHard = S.text.title;
+    $("#ovCard").innerHTML = `<div class="talk"><img src="${IMG[S.figure]}" alt=""><div class="bubble"><p>Kein Problem! Wir nehmen einen leichteren Text: „${esc(easier.title)}“. Den anderen Text versuchen wir später wieder.</p></div></div><div class="row" style="margin-top:16px"><button class="btn big" id="qEasy" type="button">Los geht's</button></div>`;
+    $("#qEasy").onclick = ()=>{ closeOverlay(); const keep = S; S = buildSession(easier); S.figure = keep.figure; S.t0 = keep.t0; S.log = keep.log; S.log.switchedTo = easier.title; startStep(); };
+  };
+  $("#qStop").onclick = ()=>{ closeOverlay(); S.quitEarly = true; endSession(true); };
+});
+
+/* --- overlays --- */
+function openOverlay(html){ $("#ovCard").innerHTML = html; $("#ov").hidden = false; const b = $("#ovCard").querySelector(".btn.big, .btn"); b && b.focus({preventScroll:true}); }
+function closeOverlay(keepSpeech){ $("#ov").hidden = true; if(!keepSpeech) stopSpeak(); }
+
+/* ---------- END + REPORT ---------- */
+function endSession(early){
+  abortRun(); stopTimer();
+  const p = profile();
+  const reached = S.startPara + (early ? Math.max(0, S.step) : S.nParas);
+  if(!early && reached >= S.paras.length - 1){ if(!p.done.includes(S.text.title)) p.done.push(S.text.title); p.progress[S.text.title] = 0; }
+  else p.progress[S.text.title] = Math.min(reached, S.paras.length - 1);
+  p.sessions = (p.sessions||0) + 1;
+  const report = buildReport(early);
+  store.lastReport = report;
+  store.lastCheck = (!early && S.checked) ? {kennung:store.config.kennung, title:S.text.title, para:S.checkPara, comps:S.comps, levelKey:stageKey(), variant:store.config.variant, date:new Date().toISOString(), saved:false} : null;
+  p.history.push({date:new Date().toISOString(), text:S.text.title, comps:S.comps, early});
+  saveStore();
+  const F = FIGS[S.figure];
+  $("#endImg").src = IMG[S.figure];
+  const nStars = early ? 1 : 3;
+  $("#endStars").innerHTML = Array.from({length:3},(_,k)=>`<svg viewBox="0 0 24 24" fill="${k<nStars?"var(--sun)":"var(--line)"}"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`).join("");
+  const msg = early
+    ? `Danke fürs Lesen! Für heute hören wir auf. Deine Lehrkraft bekommt Bescheid, und beim nächsten Mal machen wir zusammen weiter.`
+    : `Super gemacht! Du hast heute ${S.log.attempts} Mal vorgelesen und am Ende einen Teil ganz allein geschafft. Ich freue mich schon auf das nächste Mal!`;
+  $("#endBubble").innerHTML = `<p>${esc(msg)}</p>`;
+  show("end"); figSay(msg);
+  S = null;
+}
+function buildReport(early){
+  const c = store.config, L = S.log;
+  const mins = Math.max(1, Math.round((Date.now()-S.t0)/60000));
+  const parts = `Teil ${S.startPara+1}–${S.startPara+S.nParas}` + (S.checked ? `, Überprüfung an Teil ${S.checkPara+1}` : "");
+  const hints = Object.entries(L.hints).map(([k,v])=>`${COMP[k].t} ${v}×`).join(", ") || "keine";
+  const wpm = L.wpm.length ? Math.round(L.wpm.reduce((a,b)=>a+b,0)/L.wpm.length)+" Wörter/Minute (aus der Spracherkennung, nur Leseposition)" : "nicht gemessen (Figur gab das Tempo vor)";
+  const help = L.help.length ? L.help.join(", ") : "keine";
+  const stalls = L.stalls.length ? L.stalls.join(", ") : "keine";
+  const rec = [];
+  if(L.help.length + L.stalls.length >= 4) rec.push("Wiederholte Schwierigkeiten beim Erlesen: ggf. einen leichteren Text wählen.");
+  if(L.tooHard) rec.push(`Kind meldete „zu schwer“ bei „${L.tooHard}“` + (L.switchedTo ? `, gewechselt zu „${L.switchedTo}“.` : "."));
+  if(early) rec.push("Sitzung vorzeitig beendet: Motivation im Blick behalten, nächstes Mal ggf. kürzere Einheit.");
+  if(S.checked) rec.push("Bitte die Überprüfung im Bereich „Überprüfung bewerten“ einschätzen; erst dann wird über die Freischaltung entschieden.");
+  if(!rec.length) rec.push("Mit dem aktuellen Kompetenzschritt weiterüben.");
+  return [
+`LESEBEGLEITER · Sitzungsbericht`,
+`Kennung: ${c.kennung}   Datum: ${new Date().toLocaleDateString("de-DE")}   Dauer: ca. ${mins} Min.`,
+`Förderart: ${c.variant==="A" ? "Variante A, Niveaustufe "+c.level : "Variante B, Einzelkompetenz "+COMP[c.single].t}`,
+`Aktive Teilkompetenzen: ${S.comps.map(k=>COMP[k].t).join(", ")}`,
+`Figur: ${FIGS[S.figure].name} (${FIGS[S.figure].kind})   Modus: ${c.mode==="dict" && dict ? "Figur folgt der Stimme" : "Figur gibt Tempo vor ("+c.tempo+" W/min)"}`,
+`Text: „${S.text.title}“ (${parts})`,
+``,
+`Leseversuche: ${L.attempts}${early ? " (vorzeitig beendet)" : ""}`,
+`Hinweise der Figur: ${hints}`,
+`Hörbeispiel genutzt: ${L.listen}×   „Warum?“ genutzt: ${L.why}×`,
+`Lesetempo: ${wpm}`,
+``,
+`Erlesen (getrennt von Prosodie erfasst):`,
+`  Wörter vorlesen lassen: ${help}`,
+`  Längere Stockungen vor: ${stalls}`,
+``,
+`Empfehlung:`, ...rec.map(r=>"  · "+r),
+c.notes ? `\nHinweise der Lehrkraft: ${c.notes}` : ``,
+``,
+`Hinweis zur Auswertung: Diese Version erkennt Betonung, Pausenlängen und Tonhöhe des Kindes nicht automatisch. Die 80-%-Bewertung erfolgt über die Checkliste der Lehrkraft.`
+  ].join("\n");
+}
+$("#btnEndTeacher").addEventListener("click", ()=>show("teacher"));
+
+/* ---------- TEACHER ---------- */
+$("#btnTeacher").addEventListener("click", ()=>{ if(S && !$("#s-read").hidden){ S.hold = true; } abortRun(); stopSpeak(); stopTimer(); S = null; show("teacher"); });
+function renderTeacher(){
+  const c = store.config;
+  $("#fKennung").value = c.kennung;
+  $("#fVar"+c.variant).checked = true;
+  $("#fLvl"+c.level).checked = true;
+  $("#fSingle").innerHTML = ORDER.map(k=>`<option value="${k}" ${k===c.single?"selected":""}>${COMP[k].t}</option>`).join("");
+  document.querySelector(`input[name=fMode][value=${c.mode}]`).checked = true;
+  const tr = document.querySelector(`input[name=fTempo][value="${c.tempo}"]`); if(tr) tr.checked = true;
+  $("#fVoice").checked = !!c.voice; $("#fMarks").checked = !!c.marks;
+  $("#fNotes").value = c.notes || "";
+  syncTeacherForm();
+  renderEval(); renderProfile();
+  $("#reportBox").textContent = store.lastReport || "Noch keine Sitzung auf diesem Gerät.";
+  if(!dict) $("#modeHelp").textContent = "„Folgt der Stimme“ ist hier gerade nicht verfügbar (nur Chrome oder die Claude-Desktop-App). Die Figur gibt dann das Tempo vor.";
+}
+function formVals(){
+  return {variant: document.querySelector("input[name=fVar]:checked")?.value || "A",
+          level: +(document.querySelector("input[name=fLvl]:checked")?.value || 1)};
+}
+function syncTeacherForm(){
+  const {variant, level} = formVals();
+  $("#singleWrap").hidden = variant !== "B"; $("#stageWrap").hidden = variant !== "A";
+  $("#lvlHelp").textContent = variant==="A"
+    ? {1:"Start mit Phrasierung, danach je eine Kompetenz mehr.",2:"Start mit Phrasierung + Pausen, dann Betonung + Stimmführung, dann Tempo.",3:"Alle fünf Teilkompetenzen von Anfang an."}[level]
+    : "Bei Variante B bestimmt die Stufe nur die Textauswahl.";
+  const st = STAGES[level]; const cur = (store.profiles[$("#fKennung").value.trim()]?.stage || {})["L"+level] || 0;
+  $("#fStage").innerHTML = st.map((s,i)=>`<option value="${i}" ${i===cur?"selected":""}>Schritt ${i+1}: ${s.map(k=>COMP[k].t.split(" /")[0]).join(" + ")}</option>`).join("");
+  const texts = allTexts().filter(t=>t.level===level);
+  const sel = store.config.text;
+  $("#fText").innerHTML = `<option value="auto">Automatisch (nächster offener Text)</option>` + texts.map(t=>`<option value="${esc(t.title)}" ${t.title===sel?"selected":""}>${esc(t.title)} · ${t.paras.length} Teile</option>`).join("");
+  $("#textHelp").textContent = `Pro Sitzung: Stufe 1 bis 3 Teile, Stufe 2 bis 5 Teile, Stufe 3 bis 6 Teile; danach ein Teil zur Überprüfung ohne Figur.`;
+}
+$("#setupForm").addEventListener("change", e=>{ if(["fVar","fLvl"].includes(e.target.name) || e.target.id==="fKennung") syncTeacherForm(); });
+$("#setupForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const c = store.config; const {variant, level} = formVals();
+  c.kennung = $("#fKennung").value.trim() || "ohne-Kennung";
+  c.variant = variant; c.level = level; c.single = $("#fSingle").value;
+  c.text = $("#fText").value; c.mode = document.querySelector("input[name=fMode]:checked").value;
+  c.tempo = +(document.querySelector("input[name=fTempo]:checked")?.value || 80);
+  c.voice = $("#fVoice").checked; c.marks = $("#fMarks").checked; c.notes = $("#fNotes").value.trim();
+  if(variant==="A") profile().stage["L"+level] = +$("#fStage").value;
+  saveStore(); renderProfile();
+  $("#saveState").textContent = "Gespeichert."; setTimeout(()=>$("#saveState").textContent="", 2000);
+});
+function renderProfile(){
+  const p = profile(); const c = store.config;
+  const done = p.done.length ? p.done.map(esc).join(", ") : "noch keiner";
+  const prog = Object.entries(p.progress).filter(([,v])=>v>0).map(([k,v])=>`${esc(k)}: ab Teil ${v+1}`).join("; ") || "–";
+  $("#profileBox").innerHTML = `<p style="margin:0 0 6px"><b>${esc(c.kennung)}</b> · ${p.sessions||0} Sitzung(en) · Figur: ${p.figure ? FIGS[p.figure].name : "–"}</p>
+    <p style="margin:0 0 6px">Aktiv: <span class="comp-pills">${ORDER.map(k=>`<span class="pill ${activeComps().includes(k)?"on":""}">${COMP[k].t.split(" /")[0]}</span>`).join("")}</span></p>
+    <p class="muted" style="margin:0 0 6px;font-size:15px">Abgeschlossene Texte: ${done}<br>Begonnen: ${prog}</p>
+    <div class="row"><button class="btn ghost small" id="btnReset" type="button">Lernstand dieser Kennung zurücksetzen</button></div>`;
+  $("#btnReset").onclick = ()=>{
+    $("#btnReset").outerHTML = `<span>Wirklich zurücksetzen?</span><button class="btn small" id="btnResetYes" type="button">Ja, zurücksetzen</button>`;
+    $("#btnResetYes").onclick = ()=>{ delete store.profiles[c.kennung]; saveStore(); renderTeacher(); toast("Lernstand zurückgesetzt."); };
+  };
+}
+
+/* check evaluation (teacher checklist, 80 % per competence) */
+function checkItems(words, comps){
+  const items = {};
+  if(comps.includes("phr")){ const u = {}; words.forEach(w=>{ (u[w.unit]=u[w.unit]||[]).push(w.text); }); items.phr = Object.values(u).filter(a=>a.length>=2).map(a=>`„${a.join(" ")}“ zusammenhängend`); }
+  if(comps.includes("pau")) items.pau = words.filter(w=>w.pause>0).map(w=>`Pause nach „${w.text}“`);
+  if(comps.includes("emph")) items.emph = words.filter(w=>w.em).map(w=>`„${w.text}“ hervorgehoben`);
+  if(comps.includes("into")) items.into = words.filter(w=>w.tone).map(w=>`„${w.text}“ ${w.tone==="up"?"steigend":w.tone==="down"?"fallend":"steigend-fallend"}`);
+  if(comps.includes("tempo")){ const sents = []; let cur = []; words.forEach(w=>{ cur.push(w.text); if(w.pause>=0.5){ sents.push(cur); cur=[]; } }); if(cur.length) sents.push(cur); items.tempo = sents.map((s,k)=>`Satz ${k+1} („${s.slice(0,3).join(" ")} …“) passend`); }
+  return items;
+}
+function renderEval(){
+  const box = $("#evalBody"); const ck = store.lastCheck;
+  if(!ck){ box.innerHTML = `<p class="muted" style="margin:0">Nach einer Sitzung erscheint hier die Checkliste für den Teil, den das Kind ohne Figur gelesen hat.</p>`; return; }
+  const t = allTexts().find(x=>x.title===ck.title); if(!t){ box.textContent = "Text nicht gefunden."; return; }
+  let unit = 0; let words = [];
+  t.paras.forEach((src,k)=>{ const r = parsePara(src, unit); unit = r.nextUnit; if(k===ck.para) words = r.words; });
+  const items = checkItems(words, ck.comps);
+  box.innerHTML = `<p style="margin:0 0 10px">${esc(ck.kennung)} · „${esc(ck.title)}“, Teil ${ck.para+1}. Haken Sie an, was das Kind angemessen umgesetzt hat. Freigeschaltet wird, wenn jede Teilkompetenz mindestens 80 % erreicht.</p>
+    <p class="note" style="margin:0 0 12px">${esc(t.paras[ck.para].replace(/\*\*/g,""))}</p>
+    ${ck.comps.map(k=>`<div class="evalgrp" data-k="${k}"><h3>${COMP[k].t}<span class="pct" data-pct="${k}">0 %</span></h3>
+      <div class="evalitems">${(items[k]||[]).map((it,j)=>`<label><input type="checkbox" data-k="${k}" id="ev-${k}-${j}">${esc(it)}</label>`).join("") || '<span class="muted">Keine Stelle in diesem Teil.</span>'}</div>
+      <div class="row" style="margin-top:8px"><button class="btn ghost small" type="button" data-all="${k}">Alle angemessen</button></div></div>`).join("")}
+    <div class="row"><button class="btn" id="btnEvalSave" type="button" ${ck.saved?"disabled":""}>${ck.saved?"Bewertung gespeichert":"Bewertung speichern"}</button><span id="evalResult" class="muted" style="font-size:15px"></span></div>`;
+  const upd = ()=>{
+    ck.comps.forEach(k=>{
+      const all = box.querySelectorAll(`input[data-k="${k}"]`); const on = box.querySelectorAll(`input[data-k="${k}"]:checked`);
+      const pct = all.length ? Math.round(on.length/all.length*100) : 100;
+      const el = box.querySelector(`[data-pct="${k}"]`); el.textContent = pct+" %"; el.className = "pct "+(pct>=80?"ok":"no"); el.dataset.v = pct;
+    });
+  };
+  box.onchange = upd;
+  box.querySelectorAll("[data-all]").forEach(b=>b.onclick = ()=>{ box.querySelectorAll(`input[data-k="${b.dataset.all}"]`).forEach(i=>i.checked = true); upd(); });
+  upd();
+  $("#btnEvalSave").onclick = ()=>{
+    const res = {}; ck.comps.forEach(k=>res[k] = +box.querySelector(`[data-pct="${k}"]`).dataset.v);
+    const pass = Object.values(res).every(v=>v>=80);
+    const prof = store.profiles[ck.kennung] || profile();
+    let msg;
+    if(ck.variant==="A"){
+      const st = STAGES[+ck.levelKey.slice(1)]; const cur = prof.stage[ck.levelKey]||0;
+      if(pass && cur < st.length-1){ prof.stage[ck.levelKey] = cur+1; msg = `Bestanden. Nächster Schritt freigeschaltet: ${st[cur+1].map(k=>COMP[k].t.split(" /")[0]).join(" + ")}.`; }
+      else if(pass){ msg = "Bestanden. Alle fünf Teilkompetenzen sind erreicht."; }
+      else msg = "Noch unter 80 % – das Kind übt mit dem aktuellen Schritt weiter.";
+    } else msg = pass ? "Die gezielte Teilkompetenz wird sicher umgesetzt." : "Noch unter 80 % – weiter gezielt üben.";
+    ck.saved = true; ck.result = res;
+    store.lastReport += `\n\nÜberprüfung (Lehrkraft-Einschätzung): ${Object.entries(res).map(([k,v])=>COMP[k].t+" "+v+" %").join(", ")}\n${msg}`;
+    saveStore(); renderTeacher(); $("#evalResult").textContent = msg; toast(msg);
+  };
+}
+$("#btnCopy").addEventListener("click", async ()=>{
+  const txt = $("#reportBox").textContent;
+  try{ await navigator.clipboard.writeText(txt); toast("Bericht kopiert."); }
+  catch(e){ const r = document.createRange(); r.selectNodeContents($("#reportBox")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Text markiert – jetzt mit Strg+C kopieren."); }
+});
+$("#btnAddText").addEventListener("click", ()=>{
+  const title = $("#cTitle").value.trim(); const body = $("#cBody").value.trim(); const level = +$("#cLvl").value;
+  if(!title || !body){ $("#addState").textContent = "Bitte Titel und Text eingeben."; return; }
+  if(allTexts().some(t=>t.title===title)){ $("#addState").textContent = "Diesen Titel gibt es schon."; return; }
+  const paras = body.split(/\n\s*\n/).map(p=>p.replace(/\s+/g," ").trim()).filter(Boolean);
+  store.custom.push({level, title, paras, custom:true}); saveStore();
+  $("#cTitle").value = ""; $("#cBody").value = ""; $("#addState").textContent = `„${title}“ hinzugefügt (${paras.length} Teile).`;
+  syncTeacherForm();
+});
+
+/* ---------- capabilities: dictation (optional) ---------- */
+(async ()=>{
+  try{
+    if(!window.claude || !window.claude.use) return;
+    const d = await window.claude.use("dictation");
+    if(!d) return;
+    dict = d;
+    d.onPartial(({text})=>onHeard(heardFinal+" "+text));
+    d.onFinal(({text})=>{ heardFinal += " "+text; onHeard(heardFinal); });
+    d.onState(({state})=>{ dictState = state; });
+    if(!$("#s-teacher").hidden) renderTeacher();
+  }catch(e){}
+})();
+
+window.addEventListener("resize", ()=>{ if(track && track.idx>=0) track.place(track.idx,0); });
+show("home");
+</script>
