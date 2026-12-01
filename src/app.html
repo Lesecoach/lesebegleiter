@@ -765,6 +765,7 @@ function startStep(){
   const paras = st.paras.map((pi, k)=>({words:S.paras[pi].words, marked:S.paras[pi].marked, tag: st.kind==="pair" ? (k===0 ? "Noch einmal" : "Neuer Teil") : ""}));
   const visual = !isCheck;
   S.flat = renderWords($("#readStage"), paras, {phr: visual && S.comps.includes("phr"), marks: visual && store.config.marks});
+  S.flatRef = st.paras.flatMap(pi=>S.paras[pi].words.map((w,wi)=>[pi,wi]));
   const tasks = {first:"Lies diesen Teil.", pair:"Lies den ersten Teil noch einmal und dann den neuen Teil.", check:"Jetzt zeigst du, was du kannst!"};
   $("#taskTxt").textContent = tasks[st.kind];
   track = new Track($("#readStage"), S.flat, S.figure, S.comps, {visual});
@@ -899,8 +900,14 @@ function wordHelp(i, fromStall){
   if(!S.log.help.includes(clean)) S.log.help.push(clean);
   $("#helpCard").innerHTML = `<span class="bigword">${esc(syllables(clean))}</span><button class="btn small" id="hSay" type="button">Nochmal hören</button><button class="btn ghost small" id="hOk" type="button">Danke, weiter</button>`;
   $("#helpbar").hidden = false;
-  stopSpeak(); speak(clean, {rate:0.75});
-  $("#hSay").onclick = ()=>{ stopSpeak(); speak(clean, {rate:0.7}); };
+  const say = rate=>{ stopSpeak(); const ref = S.flatRef && S.flatRef[i];
+    (ref ? paraTimes(ref[0]) : Promise.resolve(null)).then(m=>{
+      const tw = m && m.t[ref[1]];
+      if(tw) playSegment(m.src, tw[0], tw[1], rate).then(ok=>{ if(!ok) speak(clean, {rate:0.75*rate}); });
+      else speak(clean, {rate:0.75*rate});
+    }); };
+  say(1);
+  $("#hSay").onclick = ()=>say(0.8);
   $("#hOk").onclick = ()=>{ hideHelp(); if(S) S.lastProgress = Date.now(); };
 }
 function hideHelp(){ $("#helpbar").hidden = true; }
@@ -1038,9 +1045,77 @@ async function demoSpot(comp, ex){
   track.setMoving(false); await sleep(500);
 }
 /* optional listening example: browser speech, figure moves along */
+/* narrated listening examples (ElevenLabs, audio/texte/<text>/<part>.mp3 + word timings); device voice as fallback */
+function textSlug(title){ return title.toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,""); }
+const paraCache = {};
+async function paraTimes(pi){
+  if(!S || S.text.custom) return null;
+  const sl = textSlug(S.text.title), key = sl + "|" + pi;
+  if(key in paraCache) return paraCache[key];
+  let m = null;
+  try{
+    const r = await fetch(`audio/texte/${sl}/${pi}.json`);
+    if(r.ok){
+      const d = await r.json(); const n = S.paras[pi].words.length;
+      if(d.t && d.t.length === n){
+        const t = d.t.slice();
+        for(let k=0;k<n;k++) if(!t[k]){ const a = t[k-1], b = t.slice(k+1).find(Boolean); t[k] = a && b ? [a[1], b[0]] : (a || b || [0,0]); }
+        m = {src:`audio/texte/${sl}/${pi}.mp3`, t};
+      }
+    }
+  }catch(e){}
+  paraCache[key] = m; return m;
+}
+function playSegment(src, s, e, rate){
+  return new Promise(res=>{
+    const tok = clipTok; let done = false, raf = 0;
+    const fin = v=>{ if(done) return; done = true; cancelAnimationFrame(raf); try{ clip.pause(); }catch(x){} clip.onerror = null; clip.playbackRate = 1; res(v); };
+    clip.onerror = ()=>fin(false);
+    const go = ()=>{ try{ clip.currentTime = Math.max(0, s - 0.06); }catch(x){} clip.playbackRate = rate || 1;
+      const pr = clip.play(); if(pr && pr.catch) pr.catch(()=>fin(false));
+      const tick = ()=>{ if(tok!==clipTok) return fin(true); if(clip.currentTime >= e + 0.1 || clip.ended) return fin(true); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); };
+    if(clip.src.endsWith(src) && clip.readyState >= 1) go();
+    else { clip.src = src; clip.addEventListener("loadedmetadata", go, {once:true}); clip.load(); }
+    setTimeout(()=>{ if(!done && clip.readyState < 1) fin(false); }, 4000);
+  });
+}
+function playNarrated(m, offset, n, my){
+  return new Promise(res=>{
+    let done = false, raf = 0, last = -1;
+    const fin = v=>{ if(done) return; done = true; cancelAnimationFrame(raf); clip.onended = clip.onerror = null; res(v); };
+    clip.onended = ()=>fin(true); clip.onerror = ()=>fin(false);
+    clip.src = m.src;
+    const tick = ()=>{
+      if(my!==runToken){ try{ clip.pause(); }catch(x){} return fin(true); }
+      const t = clip.currentTime; let i = last;
+      while(i+1 < n && m.t[i+1][0] <= t + 0.03) i++;
+      if(i!==last && i>=0){ last = i; const gi = offset + i; track.fig?.classList.remove("sit"); track.setMoving(true); track.place(gi, 200); track.mark(gi); track.ensureVisible(gi); track.events(gi); }
+      const cw = m.t[last];
+      if(cw && t > cw[1] + 0.12 && S.flat[offset+last].pause && S.comps.includes("pau")){ track.setMoving(false); track.fig?.classList.add("sit"); }
+      raf = requestAnimationFrame(tick);
+    };
+    const pr = clip.play(); if(pr && pr.then) pr.then(()=>{ raf = requestAnimationFrame(tick); }).catch(()=>fin(false)); else raf = requestAnimationFrame(tick);
+  });
+}
 async function listenExample(){
   const my = ++runToken; stopSpeak();
   track?.destroy(); track = new Track($("#readStage"), S.flat, S.figure, S.comps);
+  const parts = S.cur.paras;
+  const metas = await Promise.all(parts.map(pi=>paraTimes(pi)));
+  if(my!==runToken) return;
+  if(metas.some(m=>!m)) return listenTTS(my);
+  let offset = 0;
+  for(let k=0;k<parts.length;k++){
+    const n = S.paras[parts[k]].words.length;
+    const ok = await playNarrated(metas[k], offset, n, my);
+    if(my!==runToken) return;
+    if(!ok) return listenTTS(my);
+    offset += n; track.fig?.classList.remove("sit");
+    if(k < parts.length-1) await sleep(400);
+  }
+  if(track){ track.setMoving(false); track.fig?.classList.remove("sit"); }
+}
+async function listenTTS(my){
   if(!canSpeak()){ toast("Sprachausgabe ist in diesem Browser nicht verfügbar."); return; }
   // split into segments at the explicit pauses, speak them one after another
   const segs = []; let cur = [];

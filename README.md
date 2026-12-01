@@ -20,6 +20,7 @@ Phrasierung, Pausen, Betonung, Stimmführung und Lesetempo sichtbar macht.
 | `src/labor.html` | Prosodie-Labor: Aufnahme, Analyse-Kern (`ProsodyCore`), Zeitleiste, Kalibrierung |
 | `manifest.webmanifest`, `icon-*.png` | Web-App für den Home-Bildschirm des iPads |
 | `src/lines.js` | Alle Sätze der Figuren (eine Quelle für Anzeige und Vertonung) |
+| `audio/texte/<text>/` | Hörbeispiele (Erzählstimme Carlotta) mit Wortzeiten |
 | `audio/figuren/<figur>/` | Vertonte Figurensätze (ElevenLabs), `manifest.json` merkt sich, was schon erzeugt ist |
 | `tools/tts.py`, `tools/figure-voices.json` | Vertonung über ElevenLabs; Stimme je Figur |
 | `tools/build.py` | Baut `index.html` und `figuren.html` (und `build/` für die Vorschau in Claude) |
@@ -71,6 +72,11 @@ Die Sätze stehen in `src/lines.js`. Nach einer Änderung dort neu vertonen (nur
 python3 tools/tts.py lines --dry
 python3 tools/tts.py lines
 ```
+
+**Hörbeispiele:** Alle Lesetexte sind von der Erzählstimme **Carlotta** vertont, jeder Teil einzeln
+(`audio/texte/<text>/<teil>.mp3`) mit Start und Ende jedes Worts (`<teil>.json`). Die Figur läuft beim
+Hörbeispiel Wort für Wort mit, und „Hilfe bei einem Wort“ spielt das Wort aus dieser Aufnahme ab.
+Neu vertonen nach Textänderungen: `python3 tools/tts.py texts` (nur geänderte Teile).
 
 Der API-Schlüssel liegt nie im Repository, sondern als Netzwerk-Secret (`xi-api-key` für `api.elevenlabs.io`) in der Cloud-Umgebung. Fehlt eine Audiodatei, spricht die App den Satz mit der Ersatzstimme des Geräts.
 

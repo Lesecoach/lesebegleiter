@@ -11,8 +11,10 @@ Aufrufe (im Repository-Ordner):
   python3 tools/tts.py samples               # Stimmproben je Figur nach audio/proben/
   python3 tools/tts.py lines [--dry]         # alle Figurensätze (src/lines.js) nach audio/figuren/<fig>/
                                              # nur neue oder geänderte Sätze werden erzeugt
+  python3 tools/tts.py texts [--dry]         # Hörbeispiele aller Lesetexte (Erzählstimme) nach audio/texte/<text>/<teil>.mp3
+                                             # dazu <teil>.json mit Start/Ende jedes Worts (für Figur und Worthilfe)
 """
-import json, os, sys, base64, hashlib, pathlib, subprocess, urllib.request, urllib.error
+import json, os, re, sys, base64, hashlib, pathlib, subprocess, urllib.request, urllib.error
 
 API = "https://api.elevenlabs.io"
 MODEL = "eleven_multilingual_v2"
@@ -102,10 +104,82 @@ def lines(dry=False):
         if i % 20 == 0 or i == len(todo):
             print(f"{i}/{len(todo)} fertig")
 
+NARRATOR = {"voice_id": "hSzY2zmYNQPukJaIll7k", "name": "Carlotta"}
+
+def slug(title):
+    s = title.lower()
+    for a, b in (("ä","ae"),("ö","oe"),("ü","ue"),("ß","ss")):
+        s = s.replace(a, b)
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+def parse_words(src):
+    """Wörter wie parsePara() in der App: Markierungen weg, | und || gehören zum Wort davor."""
+    words = []
+    for tk in src.split():
+        m = re.match(r"^(\|\|?)([^\w]*)$", tk)
+        if m:
+            if words and m.group(2):
+                words[-1] += m.group(2).replace("**", "")
+            continue
+        t = re.sub(r"\*\*|[↗↘⇧⇩|]", "", tk)
+        if t:
+            words.append(t)
+    return words
+
+def to_tts(src):
+    s = re.sub(r"\*\*|[↗↘⇧⇩]", "", src)
+    s = re.sub(r"\s*\|\|?\s*", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+def word_times(words, al):
+    chars = al.get("characters") or []
+    st, en = al.get("character_start_times_seconds") or [], al.get("character_end_times_seconds") or []
+    s = "".join(chars); pos = 0; out = []
+    for w in words:
+        i = s.find(w, pos)
+        if i < 0:
+            core = re.sub(r"[^\w]", "", w)
+            i = s.find(core, pos) if core else -1
+            w = core
+        if i < 0:
+            out.append(None); continue
+        j = i + len(w) - 1
+        out.append([round(st[i], 3), round(en[j], 3)])
+        pos = j + 1
+    return out
+
+def texts(dry=False):
+    data = json.loads((ROOT / "src" / "texts.json").read_text(encoding="utf-8"))
+    man_file = ROOT / "audio" / "texte" / "manifest.json"
+    man = json.loads(man_file.read_text(encoding="utf-8")) if man_file.exists() else {}
+    vid = NARRATOR["voice_id"]; todo = []
+    for t in data:
+        sl = slug(t["title"])
+        for pi, src in enumerate(t["paras"]):
+            txt = to_tts(src)
+            h = hashlib.sha1(f"{vid}|{MODEL}|{txt}".encode()).hexdigest()[:12]
+            if man.get(sl, {}).get(str(pi)) != h or not (ROOT / "audio" / "texte" / sl / f"{pi}.mp3").exists():
+                todo.append((sl, pi, src, txt, h))
+    print(f"{len(todo)} Teile zu erzeugen, {sum(len(x[3]) for x in todo)} Zeichen")
+    if dry:
+        return
+    for k, (sl, pi, src, txt, h) in enumerate(todo, 1):
+        out = ROOT / "audio" / "texte" / sl / f"{pi}.mp3"
+        tts(vid, txt, out, {"stability": 0.6, "similarity_boost": 0.8, "style": 0.25, "use_speaker_boost": True})
+        al = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
+        words = parse_words(src)
+        times = word_times(words, al)
+        miss = sum(1 for x in times if x is None)
+        out.with_suffix(".json").write_text(json.dumps({"words": words, "t": times}, ensure_ascii=False), encoding="utf-8")
+        man.setdefault(sl, {})[str(pi)] = h
+        man_file.write_text(json.dumps(man, indent=1, sort_keys=True), encoding="utf-8")
+        print(f"{k}/{len(todo)} {sl} Teil {pi+1}" + (f" ({miss} Wörter ohne Zeit)" if miss else ""))
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     if cmd == "check": check()
     elif cmd == "voices": voices()
     elif cmd == "samples": samples(sys.argv[2] if len(sys.argv) > 2 else str(ROOT / "tools" / "voice-plan.json"))
     elif cmd == "lines": lines("--dry" in sys.argv)
+    elif cmd == "texts": texts("--dry" in sys.argv)
     else: sys.exit(__doc__)
