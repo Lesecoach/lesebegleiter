@@ -207,8 +207,15 @@ button{font:inherit;color:inherit}
 .fg.unicorn .mane,.fg.unicorn .mane-front{transform-origin:146px 40px;animation:fgSway 1.8s ease-in-out infinite}
 .fg.unicorn .hornglow{opacity:0;transform-origin:170px 8px}
 .fg.unicorn .spark{transform-box:fill-box;transform-origin:50% 50%}
-.moving .fg.unicorn .leg,.moving .fg.unicorn .leg .shin{animation-duration:.4s!important}
-.moving .fg.unicorn .bob{animation:fgRock .4s ease-in-out infinite}
+.moving .fg.unicorn .lf1{animation:fgGalFT .44s linear infinite}
+.moving .fg.unicorn .lf2{animation:fgGalFT .44s linear -.05s infinite}
+.moving .fg.unicorn .lf1 .shin{animation:fgGalFS .44s linear infinite}
+.moving .fg.unicorn .lf2 .shin{animation:fgGalFS .44s linear -.05s infinite}
+.moving .fg.unicorn .lb1{animation:fgGalHT .44s linear -.2s infinite}
+.moving .fg.unicorn .lb2{animation:fgGalHT .44s linear -.25s infinite}
+.moving .fg.unicorn .lb1 .shin{animation:fgGalHS .44s linear -.2s infinite}
+.moving .fg.unicorn .lb2 .shin{animation:fgGalHS .44s linear -.25s infinite}
+.moving .fg.unicorn .bob{animation:fgRock .44s ease-in-out infinite}
 .moving .fg.unicorn .mane,.moving .fg.unicorn .mane-front{animation-duration:.4s}
 .moving .fg.unicorn .tail{animation:fgSway .4s ease-in-out infinite}
 .emph .fg.unicorn .hornglow{opacity:1;animation:fgPulse .9s ease-in-out infinite}
@@ -227,21 +234,38 @@ button{font:inherit;color:inherit}
 .emph .fg.car .beam{opacity:1;transform:scaleX(1)}
 .emph .fg.car .lamp{fill:#ffe45c}
 
-/* ---------- Drache Frido ---------- */
-.fg.dragon .wing-near{transform-origin:86px 84px;animation:fgFlap 1.1s ease-in-out infinite}
-.fg.dragon .wing-far{transform-origin:84px 82px;animation:fgFlapFar 1.1s ease-in-out infinite}
+/* ---------- Drache Frido ----------
+   Schweben (Ruhe, Pause): aufrecht, Flügel weit offen, langsamer Schlag, Beine baumeln.
+   Fliegen (moving): nach vorn geneigt, kräftiger schneller Flügelschlag, Beine angezogen, Windstriche. */
+.fg.dragon .pose{transform-origin:100px 92px}
+.fg.dragon .wing-near{transform-origin:78px 86px;animation:fgHoverFlap 1.4s ease-in-out infinite}
+.fg.dragon .wing-far{transform-origin:76px 82px;animation:fgHoverFlapFar 1.4s ease-in-out infinite}
 .fg.dragon .tail{transform-origin:64px 98px;animation:fgSway 1.6s ease-in-out infinite}
-.fg.dragon .bob{animation:fgHover 1.6s ease-in-out infinite}
+.fg.dragon .bob{animation:fgHover 1.4s ease-in-out infinite}
 .fg.dragon .head{transform-origin:122px 90px}
 .fg.dragon .dleg{transform-box:fill-box;transform-origin:50% 0;animation:fgDangle 1.6s ease-in-out infinite}
+.fg.dragon .wind{opacity:0}
+.fg.dragon .wind path{transform-box:fill-box;transform-origin:100% 50%}
 .fg.dragon .maw{transform-origin:163px 75px;transform:scaleY(.15)}
 .fg.dragon .flame{transform-origin:168px 77px;transform:scaleX(0);opacity:0}
-.moving .fg.dragon .wing-near,.moving .fg.dragon .wing-far,.up .fg.dragon .wing-near,.up .fg.dragon .wing-far{animation-duration:.5s}
-.down .fg.dragon .wing-near,.down .fg.dragon .wing-far{animation:none;transform:rotate(-12deg)}
+.moving .fg.dragon .pose{transform:rotate(9deg)}
+.moving .fg.dragon .wing-near{animation:fgFly .42s ease-in-out infinite}
+.moving .fg.dragon .wing-far{animation:fgFlyFar .42s ease-in-out infinite}
+.moving .fg.dragon .bob{animation:fgBob .21s ease-in-out infinite alternate}
+.moving .fg.dragon .dleg{animation:none;transform:rotate(62deg)}
+.moving .fg.dragon .tail{animation:fgStream .42s ease-in-out infinite}
+.moving .fg.dragon .wind{opacity:1}
+.moving .fg.dragon .wind path{animation:fgWind .42s linear infinite}
+.moving .fg.dragon .wind path:nth-child(2){animation-delay:-.14s}.moving .fg.dragon .wind path:nth-child(3){animation-delay:-.28s}
+.up .fg.dragon .pose{transform:rotate(-14deg)}
+.up .fg.dragon .wing-near{animation:fgFly .32s ease-in-out infinite}
+.up .fg.dragon .wing-far{animation:fgFlyFar .32s ease-in-out infinite}
+.down .fg.dragon .pose{transform:rotate(16deg)}
+.down .fg.dragon .wing-near,.down .fg.dragon .wing-far{animation:none;transform:rotate(-26deg)}
 .emph .fg.dragon .maw{transform:scaleY(1)}
 .emph .fg.dragon .flame{opacity:1;transform:scaleX(1);animation:fgFlicker .18s ease-in-out infinite alternate}
 .emph .fg.dragon .head{transform:rotate(-4deg)}
-.sit .fg.dragon .wing-near,.sit .fg.dragon .wing-far{animation-duration:1.4s}
+.sit .fg.dragon .pose{transform:rotate(-6deg)}
 
 /* ---------- Fee Feli ---------- */
 .fg.fairy .wing-near{transform-origin:98px 80px;animation:fgFlutter .7s ease-in-out infinite}
@@ -292,6 +316,16 @@ button{font:inherit;color:inherit}
 @keyframes fgFlicker{from{transform:scaleX(.92) scaleY(.95)}to{transform:scaleX(1.06) scaleY(1.05)}}
 @keyframes fgFlutter{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg) scaleX(.9)}}
 @keyframes fgFlutterFar{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg) scaleX(.85)}}
+@keyframes fgFly{0%,100%{transform:rotate(-42deg)}50%{transform:rotate(6deg) scaleY(.8)}}
+@keyframes fgFlyFar{0%,100%{transform:rotate(-34deg)}50%{transform:rotate(4deg) scaleY(.75)}}
+@keyframes fgHoverFlap{0%,100%{transform:rotate(-30deg)}50%{transform:rotate(-12deg)}}
+@keyframes fgHoverFlapFar{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(-8deg)}}
+@keyframes fgStream{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(-2deg)}}
+@keyframes fgWind{0%{opacity:0;transform:translateX(10px) scaleX(.4)}30%{opacity:1}100%{opacity:0;transform:translateX(-18px) scaleX(1)}}
+@keyframes fgGalFT{0%,100%{transform:rotate(-40deg)}50%{transform:rotate(30deg)}}
+@keyframes fgGalFS{0%,40%{transform:rotate(8deg)}55%{transform:rotate(30deg)}75%{transform:rotate(95deg)}92%{transform:rotate(40deg)}100%{transform:rotate(8deg)}}
+@keyframes fgGalHT{0%,100%{transform:rotate(34deg)}50%{transform:rotate(-36deg)}}
+@keyframes fgGalHS{0%{transform:rotate(0)}20%{transform:rotate(-78deg)}42%{transform:rotate(-30deg)}55%,100%{transform:rotate(0)}}
 @keyframes fgKick{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
 
 /* ---------- Figur im Text: Höhe, Neigung und Untergrund ---------- */
@@ -306,9 +340,10 @@ button{font:inherit;color:inherit}
 .fig .ground{position:absolute;left:-30%;width:160%;bottom:-6px;height:40px;opacity:0;transition:opacity .25s,transform .42s cubic-bezier(.3,.7,.4,1);pointer-events:none;overflow:visible}
 .fig.f-lion.up .g-hill-up,.fig.f-lion.down .g-hill-down{opacity:1}
 .fig.f-car.up .g-ramp-up,.fig.f-car.down .g-ramp-down{opacity:1}
-.fig.f-unicorn .g-rainbow{opacity:1;bottom:-4px}
-.fig.f-unicorn.up .g-rainbow{transform:translateY(-4px) rotate(-12deg)}
-.fig.f-unicorn.down .g-rainbow{transform:translateY(4px) rotate(10deg)}
+.fig .g-rainbow{opacity:1;left:-30%;width:160%;height:90%;bottom:-34%}
+.g-rainbow .rb{opacity:0;transition:opacity .3s}
+.fig .g-rainbow .rb-flat,.fig.up .g-rainbow .rb-up,.fig.down .g-rainbow .rb-down{opacity:1}
+.fig.up .g-rainbow .rb-flat,.fig.down .g-rainbow .rb-flat{opacity:0}
 .fig.paused .fg *{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.fg *{animation:none!important}}
 
@@ -644,7 +679,8 @@ const TEXTS = [{"level": 1, "title": "Das Pferderennen", "paras": ["Lisa **liebt
   function dragon(){
     const M = "#7fd8b0", B = "#dff7d6";
     return svg("dragon", `<g class="pose"><g class="bob">
-      <g class="wing wing-far"><g transform="translate(-18 4)"><path d="M100 80 C96 52 108 26 132 16 C128 36 140 46 152 52 C134 54 116 64 100 80 Z" fill="#3a9fc0"/></g></g>
+      <g class="wing wing-far"><g transform="translate(-30 0)"><path d="M104 82 C108 62 114 50 122 42 C130 34 142 26 152 18 C152 30 156 38 162 46 C154 46 148 50 146 58 C140 56 134 60 130 68 C122 66 114 72 108 84 Z" fill="#3a9fc0"/><path d="M122 42 L152 18 M122 42 L162 46 M122 42 L146 58 M122 42 L130 68" stroke="#2a7f9e" stroke-width="2.4" stroke-linecap="round"/></g></g>
+      <g class="wind" stroke="#9fd6e6" stroke-width="3" stroke-linecap="round"><path d="M44 66 L18 66"/><path d="M30 88 L2 88"/><path d="M50 116 L22 116"/></g>
       <g class="tail"><path d="M64 98 C46 108 30 102 20 88" fill="none" stroke="${M}" stroke-width="11" stroke-linecap="round"/><path d="M22 90 L6 78 L12 96 Z" fill="#3fb5c9"/></g>
       <g class="dleg dl-back"><rect x="74" y="104" width="12" height="20" rx="6" fill="#6cc8a0"/><ellipse cx="82" cy="124" rx="7" ry="4.5" fill="#6cc8a0"/></g>
       <g class="torso">
@@ -668,8 +704,7 @@ const TEXTS = [{"level": 1, "title": "Das Pferderennen", "paras": ["Lisa **liebt
           <path d="M170 77 C182 68 198 69 210 73 C200 77 200 80 212 84 C198 87 184 85 170 79 Z" fill="#ffcf33"/>
           <path d="M172 77.5 C180 74 188 74 194 76 C188 78 188 79 194 81 C186 82 178 81 172 78.5 Z" fill="#fff6c2"/></g>
       </g>
-      <g class="wing wing-near"><g transform="translate(-20 4)"><path d="M104 82 C100 48 118 22 146 10 C142 32 154 44 168 48 C146 52 124 64 104 82 Z" fill="#4fbfdf"/>
-        <path d="M108 76 C114 56 126 38 144 16 M112 78 C124 64 138 54 160 48" fill="none" stroke="#8fdcef" stroke-width="2.2" stroke-linecap="round"/></g></g>
+      <g class="wing wing-near"><g transform="translate(-28 4)"><path d="M104 82 C108 60 116 48 124 40 C134 30 148 20 160 12 C160 26 164 36 170 46 C160 46 154 50 150 60 C142 58 136 62 132 70 C122 68 114 74 108 86 Z" fill="#4fbfdf"/><path d="M124 40 L160 12 M124 40 L170 46 M124 40 L150 60 M124 40 L132 70" stroke="#2f93b5" stroke-width="2.6" stroke-linecap="round"/><path d="M124 40 L121 33 L127 37 Z" fill="#f4e6b4"/></g></g>
     </g></g>`);
   }
 
@@ -846,7 +881,7 @@ function makeFigure(key){
     <svg class="ground g-ramp-up" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M10 40 L150 4 L150 40 Z" fill="var(--ramp)"/></svg>
     <svg class="ground g-ramp-down" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M10 4 L150 40 L10 40 Z" fill="var(--ramp)"/></svg>
     <div class="lift">
-      ${key==="unicorn"?`<svg class="ground g-rainbow" viewBox="0 0 160 40" preserveAspectRatio="none" style="bottom:-10px"><rect x="0" y="22" width="160" height="4" fill="#ff6b8a"/><rect x="0" y="26" width="160" height="4" fill="#ffc34d"/><rect x="0" y="30" width="160" height="4" fill="#6fd08c"/><rect x="0" y="34" width="160" height="4" fill="#6aa8ff"/></svg>`:""}
+      ${key==="unicorn"?`<svg class="ground g-rainbow" viewBox="0 0 160 70" preserveAspectRatio="none"><g class="rb rb-flat" fill="none" stroke-linecap="round"><path d="M2 42 Q80 28 158 42" transform="translate(0 0)" stroke="#ff6b8a" stroke-width="3.8"/><path d="M2 42 Q80 28 158 42" transform="translate(0 3.5)" stroke="#ffc34d" stroke-width="3.8"/><path d="M2 42 Q80 28 158 42" transform="translate(0 7)" stroke="#6fd08c" stroke-width="3.8"/><path d="M2 42 Q80 28 158 42" transform="translate(0 10.5)" stroke="#6aa8ff" stroke-width="3.8"/></g><g class="rb rb-up" fill="none" stroke-linecap="round"><path d="M2 60 Q80 40 158 2" transform="translate(0 0)" stroke="#ff6b8a" stroke-width="3.8"/><path d="M2 60 Q80 40 158 2" transform="translate(0 3.5)" stroke="#ffc34d" stroke-width="3.8"/><path d="M2 60 Q80 40 158 2" transform="translate(0 7)" stroke="#6fd08c" stroke-width="3.8"/><path d="M2 60 Q80 40 158 2" transform="translate(0 10.5)" stroke="#6aa8ff" stroke-width="3.8"/></g><g class="rb rb-down" fill="none" stroke-linecap="round"><path d="M2 2 Q80 40 158 60" transform="translate(0 0)" stroke="#ff6b8a" stroke-width="3.8"/><path d="M2 2 Q80 40 158 60" transform="translate(0 3.5)" stroke="#ffc34d" stroke-width="3.8"/><path d="M2 2 Q80 40 158 60" transform="translate(0 7)" stroke="#6fd08c" stroke-width="3.8"/><path d="M2 2 Q80 40 158 60" transform="translate(0 10.5)" stroke="#6aa8ff" stroke-width="3.8"/></g></svg>`:""}
       <div class="body">${FIG_SVG[key]}</div>
     </div>`;
   return el;

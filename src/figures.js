@@ -150,7 +150,8 @@
   function dragon(){
     const M = "#7fd8b0", B = "#dff7d6";
     return svg("dragon", `<g class="pose"><g class="bob">
-      <g class="wing wing-far"><g transform="translate(-18 4)"><path d="M100 80 C96 52 108 26 132 16 C128 36 140 46 152 52 C134 54 116 64 100 80 Z" fill="#3a9fc0"/></g></g>
+      <g class="wing wing-far"><g transform="translate(-30 0)"><path d="M104 82 C108 62 114 50 122 42 C130 34 142 26 152 18 C152 30 156 38 162 46 C154 46 148 50 146 58 C140 56 134 60 130 68 C122 66 114 72 108 84 Z" fill="#3a9fc0"/><path d="M122 42 L152 18 M122 42 L162 46 M122 42 L146 58 M122 42 L130 68" stroke="#2a7f9e" stroke-width="2.4" stroke-linecap="round"/></g></g>
+      <g class="wind" stroke="#9fd6e6" stroke-width="3" stroke-linecap="round"><path d="M44 66 L18 66"/><path d="M30 88 L2 88"/><path d="M50 116 L22 116"/></g>
       <g class="tail"><path d="M64 98 C46 108 30 102 20 88" fill="none" stroke="${M}" stroke-width="11" stroke-linecap="round"/><path d="M22 90 L6 78 L12 96 Z" fill="#3fb5c9"/></g>
       <g class="dleg dl-back"><rect x="74" y="104" width="12" height="20" rx="6" fill="#6cc8a0"/><ellipse cx="82" cy="124" rx="7" ry="4.5" fill="#6cc8a0"/></g>
       <g class="torso">
@@ -174,8 +175,7 @@
           <path d="M170 77 C182 68 198 69 210 73 C200 77 200 80 212 84 C198 87 184 85 170 79 Z" fill="#ffcf33"/>
           <path d="M172 77.5 C180 74 188 74 194 76 C188 78 188 79 194 81 C186 82 178 81 172 78.5 Z" fill="#fff6c2"/></g>
       </g>
-      <g class="wing wing-near"><g transform="translate(-20 4)"><path d="M104 82 C100 48 118 22 146 10 C142 32 154 44 168 48 C146 52 124 64 104 82 Z" fill="#4fbfdf"/>
-        <path d="M108 76 C114 56 126 38 144 16 M112 78 C124 64 138 54 160 48" fill="none" stroke="#8fdcef" stroke-width="2.2" stroke-linecap="round"/></g></g>
+      <g class="wing wing-near"><g transform="translate(-28 4)"><path d="M104 82 C108 60 116 48 124 40 C134 30 148 20 160 12 C160 26 164 36 170 46 C160 46 154 50 150 60 C142 58 136 62 132 70 C122 68 114 74 108 86 Z" fill="#4fbfdf"/><path d="M124 40 L160 12 M124 40 L170 46 M124 40 L150 60 M124 40 L132 70" stroke="#2f93b5" stroke-width="2.6" stroke-linecap="round"/><path d="M124 40 L121 33 L127 37 Z" fill="#f4e6b4"/></g></g>
     </g></g>`);
   }
 
