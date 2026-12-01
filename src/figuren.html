@@ -1,0 +1,84 @@
+<title>Lesebegleiter-Figuren</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600&display=swap">
+<style>
+/* Layout: six figure cards in a grid; each card is a little stage with its own move buttons. */
+:root{--bg:#e7eff6;--surface:#fff;--paper:#fffdf7;--ink:#1d2733;--muted:#566676;--line:#d3dee8;--accent:#2b67c6;--accent-ink:#fff;--ground:#d7e4d3;--hill:#5fb36b;--ramp:#8d99a6;
+  --f-read:"Andika","Trebuchet MS",system-ui,sans-serif;--f-head:"Fredoka","Andika",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121922;--surface:#1b2430;--paper:#18212c;--ink:#edf2f7;--muted:#9fb0c1;--line:#2b3948;--accent:#86b4ff;--accent-ink:#0c1520;--ground:#2c3a2c;--hill:#3f8f4c;--ramp:#6c7886;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121922;--surface:#1b2430;--paper:#18212c;--ink:#edf2f7;--muted:#9fb0c1;--line:#2b3948;--accent:#86b4ff;--accent-ink:#0c1520;--ground:#2c3a2c;--hill:#3f8f4c;--ramp:#6c7886;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-read);font-size:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--f-head);font-weight:600;font-size:30px;margin:0;text-wrap:balance}
+h2{font-family:var(--f-head);font-weight:600;font-size:22px;margin:0}
+p{margin:0}
+.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card header{display:flex;align-items:baseline;gap:8px}
+.stage{position:relative;height:200px;border-radius:14px;background:linear-gradient(to bottom,transparent 78%,var(--ground) 78%);overflow:hidden}
+.stage .fig{position:absolute;left:50%;top:auto;bottom:16%;width:190px;height:152px;margin-left:-95px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:40px;padding:6px 12px;border-radius:11px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.what{font-size:14px;color:var(--muted);min-height:2.6em}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/*__FIGCSS__*/
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div style="flex:1;min-width:240px"><h1>Die sechs Lesebegleiter</h1><p class="muted">Jede Figur besteht aus Einzelteilen. Tippe auf eine Bewegung oder auf „Alle nacheinander“.</p></div>
+    <button class="btn" type="button" id="allSeq">Alle nacheinander</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+/*__FIGJS__*/
+const FIGS = {
+  dog:{name:"Fino",kind:"Hund",m:{moving:"Laufen",emph:"Männchen",up:"Hochspringen",down:"Hinlegen",sit:"Sitz"}},
+  lion:{name:"Fiete",kind:"Löwe",m:{moving:"Laufen",emph:"Brüllen",up:"Hügel hinauf",down:"Hügel hinunter",sit:"Sitz"}},
+  car:{name:"Ferri",kind:"Rennauto",m:{moving:"Fahren",emph:"Scheinwerfer",up:"Rampe hoch",down:"Rampe runter",sit:"Stehen bleiben"}},
+  dragon:{name:"Frido",kind:"Drache",m:{moving:"Fliegen",emph:"Feuer speien",up:"Steigflug",down:"Sinkflug",sit:"Schweben"}},
+  fairy:{name:"Feli",kind:"Fee",m:{moving:"Schweben",emph:"Zaubern",up:"Steigflug",down:"Sinkflug",sit:"Anhalten"}},
+  unicorn:{name:"Funkel",kind:"Einhorn",m:{moving:"Galoppieren",emph:"Horn leuchtet",up:"Regenbogen hinauf",down:"Regenbogen hinunter",sit:"Stehen bleiben"}}
+};
+const MEANING = {moving:"Normales Lesen: Wörter einer Sinneinheit zusammen lesen.",emph:"Betonung: dieses Wort stärker sagen.",up:"Steigende Stimme (↗).",down:"Fallende Stimme (↘).",sit:"Sprechpause (||)."};
+const STATES = ["moving","emph","up","down","sit"];
+function figBox(key){
+  return `<div class="fig f-${key}">
+    <svg class="ground g-hill-up" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M0 40 C40 40 90 6 160 2 L160 40 Z" fill="var(--hill)"/></svg>
+    <svg class="ground g-hill-down" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M0 2 C70 6 120 40 160 40 L0 40 Z" fill="var(--hill)"/></svg>
+    <svg class="ground g-ramp-up" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M10 40 L150 4 L150 40 Z" fill="var(--ramp)"/></svg>
+    <svg class="ground g-ramp-down" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M10 4 L150 40 L10 40 Z" fill="var(--ramp)"/></svg>
+    <div class="lift">${key==="unicorn"?RAINBOW:""}<div class="body">${FIG_SVG[key]}</div></div></div>`;
+}
+const RAINBOW = `<svg class="ground g-rainbow" viewBox="0 0 160 40" preserveAspectRatio="none"><rect x="0" y="22" width="160" height="4" fill="#ff6b8a"/><rect x="0" y="26" width="160" height="4" fill="#ffc34d"/><rect x="0" y="30" width="160" height="4" fill="#6fd08c"/><rect x="0" y="34" width="160" height="4" fill="#6aa8ff"/></svg>`;
+const grid = document.getElementById("grid");
+grid.innerHTML = Object.keys(FIGS).map(k=>`<section class="card" data-k="${k}">
+  <header><h2>${FIGS[k].name}</h2><span class="muted">${FIGS[k].kind}</span></header>
+  <div class="stage">${figBox(k)}</div>
+  <div class="row">${STATES.map(s=>`<button class="btn" type="button" data-s="${s}" aria-pressed="${s==="moving"}">${FIGS[k].m[s]}</button>`).join("")}</div>
+  <p class="what">${MEANING.moving}</p></section>`).join("");
+function setState(card, s){
+  const f = card.querySelector(".fig");
+  STATES.forEach(x=>f.classList.remove(x));
+  f.classList.add(s);
+  if(s!=="moving" && s!=="sit" && card.dataset.k!=="dog" && card.dataset.k!=="car") f.classList.add("moving");
+  if(card.dataset.k==="lion" && (s==="up"||s==="down")) f.classList.add("moving");
+  card.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.s===s));
+  card.querySelector(".what").textContent = MEANING[s];
+}
+grid.addEventListener("click", e=>{ const b = e.target.closest("[data-s]"); if(b) setState(b.closest(".card"), b.dataset.s); });
+document.querySelectorAll(".card").forEach(c=>setState(c,"moving"));
+const sleep = ms=>new Promise(r=>setTimeout(r,ms));
+document.getElementById("allSeq").addEventListener("click", async ()=>{
+  for(const s of ["moving","emph","moving","sit","moving","up","moving","down","moving"]){
+    document.querySelectorAll(".card").forEach(c=>setState(c,s)); await sleep(s==="moving"?1100:1500);
+  }
+});
+</script>

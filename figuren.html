@@ -1,0 +1,481 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>Lesebegleiter-Figuren</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600&display=swap">
+<style>
+/* Layout: six figure cards in a grid; each card is a little stage with its own move buttons. */
+:root{--bg:#e7eff6;--surface:#fff;--paper:#fffdf7;--ink:#1d2733;--muted:#566676;--line:#d3dee8;--accent:#2b67c6;--accent-ink:#fff;--ground:#d7e4d3;--hill:#5fb36b;--ramp:#8d99a6;
+  --f-read:"Andika","Trebuchet MS",system-ui,sans-serif;--f-head:"Fredoka","Andika",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121922;--surface:#1b2430;--paper:#18212c;--ink:#edf2f7;--muted:#9fb0c1;--line:#2b3948;--accent:#86b4ff;--accent-ink:#0c1520;--ground:#2c3a2c;--hill:#3f8f4c;--ramp:#6c7886;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121922;--surface:#1b2430;--paper:#18212c;--ink:#edf2f7;--muted:#9fb0c1;--line:#2b3948;--accent:#86b4ff;--accent-ink:#0c1520;--ground:#2c3a2c;--hill:#3f8f4c;--ramp:#6c7886;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-read);font-size:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--f-head);font-weight:600;font-size:30px;margin:0;text-wrap:balance}
+h2{font-family:var(--f-head);font-weight:600;font-size:22px;margin:0}
+p{margin:0}
+.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card header{display:flex;align-items:baseline;gap:8px}
+.stage{position:relative;height:200px;border-radius:14px;background:linear-gradient(to bottom,transparent 78%,var(--ground) 78%);overflow:hidden}
+.stage .fig{position:absolute;left:50%;top:auto;bottom:16%;width:190px;height:152px;margin-left:-95px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:40px;padding:6px 12px;border-radius:11px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.what{font-size:14px;color:var(--muted);min-height:2.6em}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* Gelenke und Bewegungen der Lesebegleiter-Figuren.
+   Zustände kommen als Klassen eines Vorfahren:
+   moving = läuft/fährt/fliegt · emph = Betonung · up = steigend · down = fallend · sit = Sprechpause */
+.fg{display:block;width:100%;height:100%;overflow:visible}
+.fg *{transition:transform .4s cubic-bezier(.3,.7,.3,1),opacity .25s,fill .25s}
+.fg .eyes{transform-box:fill-box;transform-origin:50% 50%;animation:fgBlink 4.2s infinite}
+
+/* ---------- Vierbeiner (Hund, Löwe, Einhorn): Hüfte und Knie ---------- */
+.fg.quad .pose{transform-origin:76px 146px}
+.fg.quad .lb1{transform-origin:70px 104px}.fg.quad .lb1 .shin{transform-origin:70px 121px}
+.fg.quad .lb2{transform-origin:84px 104px}.fg.quad .lb2 .shin{transform-origin:84px 121px}
+.fg.quad .lf1{transform-origin:126px 100px}.fg.quad .lf1 .shin{transform-origin:126px 117px}
+.fg.quad .lf2{transform-origin:112px 100px}.fg.quad .lf2 .shin{transform-origin:112px 117px}
+.fg.quad .torso{transform-origin:98px 110px;animation:fgBreathe 2.2s ease-in-out infinite}
+.fg.quad .tail{transform-origin:56px 90px;animation:fgWagSoft 1.1s ease-in-out infinite}
+.fg.quad .head{transform-origin:132px 86px}
+.moving .fg.quad .lb1,.moving .fg.quad .lf2{animation:fgThighA .56s ease-in-out infinite}
+.moving .fg.quad .lb2,.moving .fg.quad .lf1{animation:fgThighB .56s ease-in-out infinite}
+.moving .fg.quad .lf1 .shin,.moving .fg.quad .lf2 .shin{animation:fgShinF .56s ease-in-out infinite}
+.moving .fg.quad .lf1 .shin{animation-delay:-.28s}
+.moving .fg.quad .lb1 .shin,.moving .fg.quad .lb2 .shin{animation:fgShinH .56s ease-in-out infinite}
+.moving .fg.quad .lb2 .shin{animation-delay:-.28s}
+.moving .fg.quad .bob{animation:fgBob .28s ease-in-out infinite alternate}
+.moving .fg.quad .head{animation:fgNod .56s ease-in-out infinite}
+.moving .fg.quad .tail{animation:fgWag .38s ease-in-out infinite}
+
+/* Hund Fino */
+.fg.dog .ear-near{transform-origin:137px 44px}.fg.dog .ear-far{transform-origin:160px 40px;animation:fgTwitch 3.1s ease-in-out infinite}
+.fg.dog .tongue{transform-origin:166px 81px;animation:fgPant .5s ease-in-out infinite alternate}
+.moving .fg.dog .ear-near{animation:fgFlop .56s ease-in-out infinite}
+.emph .fg.dog .pose{transform:translateY(-12px) rotate(-55deg)}
+.emph .fg.dog .lb1,.emph .fg.dog .lb2{animation:none;transform:rotate(34deg)}
+.emph .fg.dog .lb1 .shin,.emph .fg.dog .lb2 .shin{animation:none;transform:rotate(22deg)}
+.emph .fg.dog .lf1{animation:none;transform:rotate(-30deg)}.emph .fg.dog .lf2{animation:none;transform:rotate(-14deg)}
+.emph .fg.dog .lf1 .shin,.emph .fg.dog .lf2 .shin{animation:none;transform:rotate(85deg)}
+.emph .fg.dog .head{animation:none;transform:rotate(50deg)}
+.emph .fg.dog .bob{animation:none}
+.up .fg.dog .pose{transform:rotate(-10deg)}
+.up .fg.dog .lf1,.up .fg.dog .lf2{animation:none;transform:rotate(-48deg)}
+.up .fg.dog .lf1 .shin,.up .fg.dog .lf2 .shin{animation:none;transform:rotate(70deg)}
+.up .fg.dog .lb1,.up .fg.dog .lb2{animation:none;transform:rotate(40deg)}
+.up .fg.dog .lb1 .shin,.up .fg.dog .lb2 .shin{animation:none;transform:rotate(-55deg)}
+.up .fg.dog .ear-near{animation:none;transform:rotate(-60deg)}.up .fg.dog .ear-far{animation:none;transform:rotate(-28deg)}
+.up .fg.dog .tail{animation:none;transform:rotate(-30deg)}
+.down .fg.dog .pose{transform:translateY(21px)}
+.down .fg.dog .lf1,.down .fg.dog .lf2{animation:none;transform:rotate(-58deg)}
+.down .fg.dog .lf1 .shin,.down .fg.dog .lf2 .shin{animation:none;transform:rotate(-34deg)}
+.down .fg.dog .lb1,.down .fg.dog .lb2{animation:none;transform:rotate(-84deg)}
+.down .fg.dog .lb1 .shin,.down .fg.dog .lb2 .shin{animation:none;transform:rotate(172deg)}
+.down .fg.dog .head{animation:none;transform:rotate(8deg) translateY(5px)}
+.down .fg.dog .bob{animation:none}
+.down .fg.dog .tail{animation:none!important;transform:rotate(-78deg)}
+.sit .fg.dog .pose,.sit .fg.lion .pose{transform:translate(-2px,13px) rotate(-22deg)}
+.sit .fg.dog .lf1,.sit .fg.dog .lf2,.sit .fg.lion .lf1,.sit .fg.lion .lf2{animation:none;transform:rotate(22deg)}
+.sit .fg.dog .lf1 .shin,.sit .fg.dog .lf2 .shin,.sit .fg.lion .lf1 .shin,.sit .fg.lion .lf2 .shin{animation:none;transform:none}
+.sit .fg.dog .lb1,.sit .fg.dog .lb2,.sit .fg.lion .lb1,.sit .fg.lion .lb2{animation:none;transform:rotate(-72deg)}
+.sit .fg.dog .lb1 .shin,.sit .fg.dog .lb2 .shin,.sit .fg.lion .lb1 .shin,.sit .fg.lion .lb2 .shin{animation:none;transform:rotate(100deg)}
+.sit .fg.dog .head,.sit .fg.lion .head{animation:none;transform:rotate(16deg)}
+.sit .fg.dog .bob,.sit .fg.lion .bob{animation:none}
+
+/* Löwe Fiete: Kopf heben, Maul auf, Mähne leuchtet */
+.fg.lion .maw{transform-origin:164px 75px;transform:scaleY(.12)}
+.fg.lion .rays{opacity:0;transform-origin:146px 60px}
+.fg.lion .mane{transform-origin:146px 60px}
+.emph .fg.lion .head{animation:none;transform:rotate(-16deg)}
+.emph .fg.lion .maw{transform:scaleY(1)}
+.emph .fg.lion .mane{fill:#ffb52e;transform:scale(1.06)}
+.emph .fg.lion .rays{opacity:1;animation:fgSpin 1.4s linear infinite}
+
+/* Einhorn Funkel: galoppiert, Horn leuchtet */
+.fg.unicorn .mane,.fg.unicorn .mane-front{transform-origin:146px 40px;animation:fgSway 1.8s ease-in-out infinite}
+.fg.unicorn .hornglow{opacity:0;transform-origin:170px 8px}
+.fg.unicorn .spark{transform-box:fill-box;transform-origin:50% 50%}
+.moving .fg.unicorn .leg,.moving .fg.unicorn .leg .shin{animation-duration:.4s!important}
+.moving .fg.unicorn .bob{animation:fgRock .4s ease-in-out infinite}
+.moving .fg.unicorn .mane,.moving .fg.unicorn .mane-front{animation-duration:.4s}
+.moving .fg.unicorn .tail{animation:fgSway .4s ease-in-out infinite}
+.emph .fg.unicorn .hornglow{opacity:1;animation:fgPulse .9s ease-in-out infinite}
+.emph .fg.unicorn .spark{animation:fgTwinkle .9s ease-out infinite}
+.emph .fg.unicorn .s2{animation-delay:.15s}.emph .fg.unicorn .s3{animation-delay:.3s}
+.emph .fg.unicorn .head{animation:none;transform:rotate(-6deg)}
+
+/* ---------- Rennauto Ferri ---------- */
+.fg.car .wb{transform-origin:62px 130px}.fg.car .wf{transform-origin:160px 130px}
+.fg.car .beam{opacity:0;transform-origin:188px 100px;transform:scaleX(.4)}
+.fg.car .puffs circle{opacity:0;transform-box:fill-box;transform-origin:50% 50%}
+.fg.car .bob{animation:fgIdleCar 2.4s ease-in-out infinite}
+.moving .fg.car .wheel{animation:fgSpinFast .45s linear infinite}
+.moving .fg.car .bob{animation:fgBounce .22s ease-in-out infinite alternate}
+.moving .fg.car .p1{animation:fgPuff .7s ease-out infinite}.moving .fg.car .p2{animation:fgPuff .7s ease-out .35s infinite}
+.emph .fg.car .beam{opacity:1;transform:scaleX(1)}
+.emph .fg.car .lamp{fill:#ffe45c}
+
+/* ---------- Drache Frido ---------- */
+.fg.dragon .wing-near{transform-origin:86px 84px;animation:fgFlap 1.1s ease-in-out infinite}
+.fg.dragon .wing-far{transform-origin:84px 82px;animation:fgFlapFar 1.1s ease-in-out infinite}
+.fg.dragon .tail{transform-origin:64px 98px;animation:fgSway 1.6s ease-in-out infinite}
+.fg.dragon .bob{animation:fgHover 1.6s ease-in-out infinite}
+.fg.dragon .head{transform-origin:122px 90px}
+.fg.dragon .dleg{transform-box:fill-box;transform-origin:50% 0;animation:fgDangle 1.6s ease-in-out infinite}
+.fg.dragon .maw{transform-origin:163px 75px;transform:scaleY(.15)}
+.fg.dragon .flame{transform-origin:168px 77px;transform:scaleX(0);opacity:0}
+.moving .fg.dragon .wing-near,.moving .fg.dragon .wing-far,.up .fg.dragon .wing-near,.up .fg.dragon .wing-far{animation-duration:.5s}
+.down .fg.dragon .wing-near,.down .fg.dragon .wing-far{animation:none;transform:rotate(-12deg)}
+.emph .fg.dragon .maw{transform:scaleY(1)}
+.emph .fg.dragon .flame{opacity:1;transform:scaleX(1);animation:fgFlicker .18s ease-in-out infinite alternate}
+.emph .fg.dragon .head{transform:rotate(-4deg)}
+.sit .fg.dragon .wing-near,.sit .fg.dragon .wing-far{animation-duration:1.4s}
+
+/* ---------- Fee Feli ---------- */
+.fg.fairy .wing-near{transform-origin:98px 80px;animation:fgFlutter .7s ease-in-out infinite}
+.fg.fairy .wing-far{transform-origin:96px 80px;animation:fgFlutterFar .7s ease-in-out infinite}
+.fg.fairy .bob{animation:fgHover 1.6s ease-in-out infinite}
+.fg.fairy .hair-back{transform-origin:102px 50px;animation:fgSway 1.6s ease-in-out infinite}
+.fg.fairy .fl-back{transform-origin:104px 118px;animation:fgKick 1.6s ease-in-out infinite}
+.fg.fairy .fl-front{transform-origin:112px 118px;animation:fgKick 1.6s ease-in-out -.8s infinite}
+.fg.fairy .head{transform-origin:108px 74px}
+.fg.fairy .arm-wand{transform-origin:114px 78px}
+.fg.fairy .wandglow{opacity:0}
+.fg.fairy .spark{transform-box:fill-box;transform-origin:50% 50%}
+.moving .fg.fairy .wing-near,.moving .fg.fairy .wing-far,.up .fg.fairy .wing-near,.up .fg.fairy .wing-far{animation-duration:.32s}
+.down .fg.fairy .wing-near,.down .fg.fairy .wing-far{animation:none;transform:rotate(-14deg)}
+.emph .fg.fairy .arm-wand{transform:rotate(-24deg)}
+.emph .fg.fairy .wandglow{opacity:1;animation:fgPulse .8s ease-in-out infinite}
+.emph .fg.fairy .spark{animation:fgTwinkle .8s ease-out infinite}
+.emph .fg.fairy .s2{animation-delay:.15s}.emph .fg.fairy .s3{animation-delay:.3s}
+.emph .fg.fairy .head{transform:rotate(-6deg)}
+
+/* ---------- Keyframes ---------- */
+@keyframes fgBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025,1.04)}}
+@keyframes fgBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes fgTwitch{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-18deg)}90%{transform:rotate(4deg)}}
+@keyframes fgPant{from{transform:scaleY(1)}to{transform:scaleY(1.35)}}
+@keyframes fgWagSoft{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(12deg)}}
+@keyframes fgWag{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(26deg)}}
+@keyframes fgThighA{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-26deg)}}
+@keyframes fgThighB{0%,100%{transform:rotate(-26deg)}50%{transform:rotate(24deg)}}
+@keyframes fgShinF{0%{transform:rotate(0)}22%{transform:rotate(48deg)}45%,100%{transform:rotate(0)}}
+@keyframes fgShinH{0%{transform:rotate(0)}22%{transform:rotate(-38deg)}45%,100%{transform:rotate(0)}}
+@keyframes fgBob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+@keyframes fgNod{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
+@keyframes fgFlop{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(12deg)}}
+@keyframes fgSpin{to{transform:rotate(360deg)}}
+@keyframes fgSpinFast{to{transform:rotate(360deg)}}
+@keyframes fgSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+@keyframes fgRock{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-7px) rotate(-3deg)}65%{transform:translateY(-2px) rotate(2deg)}}
+@keyframes fgPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes fgTwinkle{0%{opacity:0;transform:scale(.3) rotate(0)}35%{opacity:1;transform:scale(1.2) rotate(30deg)}100%{opacity:0;transform:scale(.6) rotate(80deg)}}
+@keyframes fgIdleCar{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+@keyframes fgBounce{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+@keyframes fgPuff{0%{opacity:.9;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(-14px,-6px) scale(1.4)}}
+@keyframes fgFlap{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(26deg) scaleY(.85)}}
+@keyframes fgFlapFar{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(22deg) scaleY(.8)}}
+@keyframes fgHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes fgDangle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(8deg)}}
+@keyframes fgFlicker{from{transform:scaleX(.92) scaleY(.95)}to{transform:scaleX(1.06) scaleY(1.05)}}
+@keyframes fgFlutter{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg) scaleX(.9)}}
+@keyframes fgFlutterFar{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg) scaleX(.85)}}
+@keyframes fgKick{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+
+/* ---------- Figur im Text: Höhe, Neigung und Untergrund ---------- */
+.fig .lift{position:absolute;inset:0;transition:transform .42s cubic-bezier(.3,.7,.4,1)}
+.fig .body{position:absolute;inset:0}
+.fig.up .lift{transform:translateY(-34px) rotate(-10deg)}
+.fig.down .lift{transform:translateY(12px) rotate(9deg)}
+.fig.f-dog.up .lift{transform:translateY(-38px)}
+.fig.f-dog.down .lift{transform:none}
+.fig.f-fairy.up .lift,.fig.f-dragon.up .lift{transform:translateY(-36px) rotate(-6deg)}
+.fig.f-fairy.down .lift,.fig.f-dragon.down .lift{transform:translateY(12px) rotate(8deg)}
+.fig .ground{position:absolute;left:-30%;width:160%;bottom:-6px;height:40px;opacity:0;transition:opacity .25s,transform .42s cubic-bezier(.3,.7,.4,1);pointer-events:none;overflow:visible}
+.fig.f-lion.up .g-hill-up,.fig.f-lion.down .g-hill-down{opacity:1}
+.fig.f-car.up .g-ramp-up,.fig.f-car.down .g-ramp-down{opacity:1}
+.fig.f-unicorn .g-rainbow{opacity:1;bottom:-4px}
+.fig.f-unicorn.up .g-rainbow{transform:translateY(-4px) rotate(-12deg)}
+.fig.f-unicorn.down .g-rainbow{transform:translateY(4px) rotate(10deg)}
+.fig.paused .fg *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.fg *{animation:none!important}}
+
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div style="flex:1;min-width:240px"><h1>Die sechs Lesebegleiter</h1><p class="muted">Jede Figur besteht aus Einzelteilen. Tippe auf eine Bewegung oder auf „Alle nacheinander“.</p></div>
+    <button class="btn" type="button" id="allSeq">Alle nacheinander</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+/* Lesebegleiter-Figuren als SVG aus Einzelteilen.
+   FIG_SVG.dog, .lion, .unicorn, .car, .dragon, .fairy liefern das Markup.
+   Alle Figuren schauen nach rechts; der Boden liegt bei y = 146–150 im viewBox 0 0 200 160.
+   Bewegt werden sie über Zustandsklassen eines Vorfahren (moving, emph, up, down, sit) – siehe figures.css. */
+(function(){
+  "use strict";
+
+  /* Bein mit Kniegelenk: Oberschenkel dreht an der Hüfte (hx|hy), Unterschenkel am Knie (hx|hy+17). */
+  function leg(cls, hx, hy, col, paw, o){
+    o = o || {};
+    const w = o.w || 15, sw = w - 2, kneeY = hy + 17, footY = o.hoof ? 139 : 142;
+    const foot = o.hoof
+      ? `<rect x="${hx - sw/2 - 1.5}" y="138" width="${sw + 3}" height="8" rx="2.5" fill="${paw}"/>`
+      : `<ellipse cx="${hx + 2}" cy="143" rx="${(w * 0.7).toFixed(1)}" ry="6" fill="${paw}"/>`;
+    const st = o.stroke ? ` stroke="${o.stroke}" stroke-width="1.2"` : "";
+    return `<g class="leg ${cls}"><rect x="${hx - w/2}" y="${hy - 7}" width="${w}" height="28" rx="${w/2}" fill="${col}"${st}/>`
+         + `<g class="shin"><rect x="${hx - sw/2}" y="${kneeY - 4}" width="${sw}" height="${footY - (kneeY - 4)}" rx="${sw/2}" fill="${col}"${st}/>${foot}</g></g>`;
+  }
+  function legs(farCol, nearCol, farPaw, nearPaw, o){
+    return {
+      far:  leg("lb2", 84, 104, farCol, farPaw, o) + leg("lf2", 112, 100, farCol, farPaw, o),
+      near: leg("lb1", 70, 104, nearCol, nearPaw, o) + leg("lf1", 126, 100, nearCol, nearPaw, o)
+    };
+  }
+  function star(cx, cy, r, fill, cls){
+    const pts = [];
+    for(let i = 0; i < 10; i++){
+      const a = -Math.PI/2 + i * Math.PI/5, rr = i % 2 ? r * 0.42 : r;
+      pts.push((cx + rr * Math.cos(a)).toFixed(1) + "," + (cy + rr * Math.sin(a)).toFixed(1));
+    }
+    return `<polygon${cls ? ` class="${cls}"` : ""} points="${pts.join(" ")}" fill="${fill}"/>`;
+  }
+  const svg = (cls, inner) => `<svg class="fg ${cls}" viewBox="0 0 200 160" overflow="visible" aria-hidden="true" focusable="false">${inner}</svg>`;
+
+  /* ---------- Hund Fino ---------- */
+  function dog(){
+    const L = legs("#a96d36", "#c98a4b", "#e9d2ae", "#f6e3c6");
+    return svg("quad dog", `<g class="pose"><g class="bob">
+      ${L.far}
+      <g class="tail"><path d="M58 90 C44 84 36 70 40 54" fill="none" stroke="#c98a4b" stroke-width="12" stroke-linecap="round"/><circle cx="40" cy="54" r="6.5" fill="#f6e3c6"/></g>
+      <g class="torso"><ellipse cx="98" cy="96" rx="46" ry="25" fill="#c98a4b"/><ellipse cx="104" cy="108" rx="30" ry="11" fill="#f6e3c6"/></g>
+      ${L.near}
+      <g class="head">
+        <ellipse cx="134" cy="82" rx="17" ry="20" fill="#c98a4b"/>
+        <g class="ear-far"><path d="M156 42 C160 26 176 28 174 46 C170 52 162 50 156 42 Z" fill="#8a5530"/></g>
+        <circle cx="150" cy="60" r="28" fill="#c98a4b"/>
+        <path d="M150 34 C146 46 146 58 152 66 C160 58 158 44 150 34 Z" fill="#f6e3c6"/>
+        <ellipse cx="164" cy="73" rx="17" ry="12.5" fill="#f6e3c6"/>
+        <ellipse cx="177" cy="67" rx="6.5" ry="5" fill="#2b1d14"/>
+        <path d="M160 79 Q166 86 174 79" fill="none" stroke="#2b1d14" stroke-width="2.2" stroke-linecap="round"/>
+        <g class="tongue"><path d="M163 81 Q166 92 171 81 Z" fill="#e86f86"/></g>
+        <g class="eyes"><circle cx="146" cy="55" r="6" fill="#2b1d14"/><circle cx="148" cy="53" r="2" fill="#fff"/><circle cx="162" cy="53" r="5.5" fill="#2b1d14"/><circle cx="164" cy="51" r="1.8" fill="#fff"/></g>
+        <g class="ear-near"><path d="M138 40 C120 36 112 64 122 82 C132 86 138 66 144 48 Z" fill="#8a5530"/></g>
+        <path d="M118 84 L152 86 L137 108 Z" fill="#d9433b"/>
+        <circle cx="136" cy="93" r="3.6" fill="#fff"/><circle cx="132" cy="89" r="1.4" fill="#fff"/><circle cx="136" cy="87.6" r="1.4" fill="#fff"/><circle cx="140" cy="89" r="1.4" fill="#fff"/>
+      </g></g></g>`);
+  }
+
+  /* ---------- Löwe Fiete ---------- */
+  function lion(){
+    const L = legs("#cf8f2c", "#e9a93a", "#f1d18f", "#f8e0a8");
+    let mane = "", rays = "";
+    for(let i = 0; i < 14; i++){
+      const a = i / 14 * Math.PI * 2;
+      mane += `<circle cx="${(146 + 29 * Math.cos(a)).toFixed(1)}" cy="${(60 + 29 * Math.sin(a)).toFixed(1)}" r="11.5"/>`;
+    }
+    for(let i = 0; i < 12; i++){
+      const a = i / 12 * Math.PI * 2;
+      rays += `<path d="M${(146 + 46 * Math.cos(a)).toFixed(1)} ${(60 + 46 * Math.sin(a)).toFixed(1)} L${(146 + 56 * Math.cos(a)).toFixed(1)} ${(60 + 56 * Math.sin(a)).toFixed(1)}"/>`;
+    }
+    return svg("quad lion", `<g class="pose"><g class="bob">
+      ${L.far}
+      <g class="tail"><path d="M58 94 C42 100 30 92 29 74" fill="none" stroke="#e9a93a" stroke-width="7" stroke-linecap="round"/><ellipse cx="29" cy="67" rx="7.5" ry="9.5" fill="#c8641f"/></g>
+      <g class="torso"><ellipse cx="98" cy="97" rx="46" ry="24" fill="#e9a93a"/><ellipse cx="104" cy="109" rx="30" ry="10" fill="#f8e0a8"/></g>
+      ${L.near}
+      <g class="head">
+        <g class="rays" stroke="#ffcf33" stroke-width="4.5" stroke-linecap="round">${rays}</g>
+        <g class="mane" fill="#d8752a">${mane}<circle cx="146" cy="60" r="31"/></g>
+        <circle cx="133" cy="41" r="7.5" fill="#e9a93a"/><circle cx="133" cy="41" r="3.6" fill="#f3b39a"/>
+        <circle cx="160" cy="38" r="7.5" fill="#e9a93a"/><circle cx="160" cy="38" r="3.6" fill="#f3b39a"/>
+        <circle cx="150" cy="62" r="21.5" fill="#f0b448"/>
+        <ellipse cx="164" cy="71" rx="13.5" ry="9.5" fill="#fbe7bf"/>
+        <g class="maw"><ellipse cx="164" cy="80" rx="7.5" ry="6.5" fill="#7a2626"/><ellipse cx="164" cy="83.5" rx="4.2" ry="2.4" fill="#e86f86"/></g>
+        <path d="M157 77 Q164 81.5 171 77" fill="none" stroke="#5a3420" stroke-width="2" stroke-linecap="round"/>
+        <path d="M168.5 62.5 L177.5 62.5 L173 68.5 Z" fill="#5a3420" stroke="#5a3420" stroke-width="2" stroke-linejoin="round"/>
+        <g class="eyes"><circle cx="148" cy="56" r="5.5" fill="#2b1d14"/><circle cx="150" cy="54" r="1.8" fill="#fff"/><circle cx="161" cy="54" r="5" fill="#2b1d14"/><circle cx="163" cy="52" r="1.6" fill="#fff"/></g>
+      </g></g></g>`);
+  }
+
+  /* ---------- Einhorn Funkel ---------- */
+  function unicorn(){
+    const W = "#fdfbff", E = "#e2d9ef";
+    const L = legs("#ece6f6", W, "#d9a83a", "#f0c24a", {w: 12, hoof: true, stroke: E});
+    return svg("quad unicorn", `<g class="pose"><g class="bob">
+      ${L.far}
+      <g class="tail" fill="none" stroke-linecap="round">
+        <path d="M58 90 C38 84 26 92 20 110" stroke="#ffd66b" stroke-width="6"/>
+        <path d="M58 90 C40 88 30 102 26 124" stroke="#6fd3d8" stroke-width="8"/>
+        <path d="M58 92 C44 94 38 108 36 128" stroke="#b98ce8" stroke-width="7"/>
+        <path d="M58 94 C48 100 46 112 47 130" stroke="#f59ac0" stroke-width="6"/>
+      </g>
+      <g class="torso"><ellipse cx="98" cy="96" rx="44" ry="23" fill="${W}" stroke="${E}" stroke-width="1.5"/>${star(76, 92, 6, "#ffd66b")}</g>
+      ${L.near}
+      <g class="head">
+        <g class="mane" fill="none" stroke-linecap="round">
+          <path d="M140 34 C126 42 118 58 112 76" stroke="#ffd66b" stroke-width="7"/>
+          <path d="M144 34 C132 44 127 60 123 82" stroke="#6fd3d8" stroke-width="7.5"/>
+          <path d="M148 38 C138 50 134 66 132 88" stroke="#b98ce8" stroke-width="7"/>
+        </g>
+        <path d="M118 88 C122 68 130 52 140 43 L159 54 C151 64 147 80 143 100 Z" fill="${W}" stroke="${E}" stroke-width="1.5"/>
+        <path class="mane-front" d="M152 42 C144 54 140 70 140 90" fill="none" stroke="#f59ac0" stroke-width="6.5" stroke-linecap="round"/>
+        <ellipse cx="156" cy="48" rx="17" ry="14" fill="${W}" stroke="${E}" stroke-width="1.5"/>
+        <ellipse cx="170" cy="58" rx="11.5" ry="9" fill="${W}" stroke="${E}" stroke-width="1.5"/>
+        <circle cx="175.5" cy="56.5" r="1.7" fill="#c3b1dc"/>
+        <path d="M166 63 Q170 66 175 63" fill="none" stroke="#c3b1dc" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="160" cy="56" r="4" fill="#f9c4d6"/>
+        <path d="M145 40 L147 22 L156 35 Z" fill="${W}" stroke="${E}" stroke-width="1.5"/><path d="M147.5 35 L148.5 27 L152.5 34 Z" fill="#f9c4d6"/>
+        <g class="horn"><path d="M156 35 L170 8 L164 38 Z" fill="#f0c24a"/><path d="M158.5 31 L165.5 29 M160.5 24.5 L167 22.5 M163 18 L168.5 16" stroke="#d29a2e" stroke-width="1.6" stroke-linecap="round"/></g>
+        <path d="M150 33 C146 38 146 44 150 48" fill="none" stroke="#f59ac0" stroke-width="5" stroke-linecap="round"/>
+        <g class="eyes"><circle cx="157.5" cy="45.5" r="4.8" fill="#2b1d3a"/><circle cx="159" cy="44" r="1.6" fill="#fff"/></g>
+        <path d="M153 41.5 l-3.2 -2.6 M155 40.2 l-1.4 -3.6" stroke="#2b1d3a" stroke-width="1.4" stroke-linecap="round"/>
+        <g class="hornglow"><circle cx="170" cy="8" r="15" fill="#ffe27a" opacity=".55"/><circle cx="170" cy="8" r="7" fill="#fff6c8"/>
+          ${star(186, 0, 6, "#ffcf33", "spark s1")}${star(156, -6, 5, "#ffcf33", "spark s2")}${star(188, 20, 4.5, "#ffcf33", "spark s3")}</g>
+      </g></g></g>`);
+  }
+
+  /* ---------- Rennauto Ferri ---------- */
+  function car(){
+    const wheel = (cls, cx) => `<g class="wheel ${cls}"><circle cx="${cx}" cy="130" r="16" fill="#2b2b33"/><circle cx="${cx}" cy="130" r="8.5" fill="#c9ced6"/>`
+      + `<path d="M${cx} 122.5 L${cx} 137.5 M${cx - 7.5} 130 L${cx + 7.5} 130" stroke="#7d8591" stroke-width="2.6" stroke-linecap="round"/><circle cx="${cx}" cy="130" r="2.4" fill="#7d8591"/></g>`;
+    return svg("car", `<g class="pose">
+      <g class="beam"><polygon points="188,96 252,74 252,126 188,104" fill="#ffe27a" opacity=".45"/><polygon points="188,98 236,86 236,114 188,102" fill="#fff3b0" opacity=".75"/></g>
+      <g class="puffs"><circle class="p1" cx="20" cy="122" r="6" fill="#d5dbe3"/><circle class="p2" cx="12" cy="116" r="4.5" fill="#d5dbe3"/></g>
+      <g class="bob">
+        <path d="M24 90 L52 90 L52 95 L24 95 Z" fill="#b82c2c"/><rect x="35" y="95" width="5" height="12" fill="#b82c2c"/>
+        <path d="M28 118 C28 102 40 95 60 93 L84 72 C90 66 98 63 108 63 L136 63 C146 63 152 67 158 75 L172 92 C186 94 192 102 192 114 L192 124 C192 128 188 130 184 130 L32 130 C29 130 28 126 28 122 Z" fill="#e43b3b"/>
+        <path d="M30 104 L191 104 L191 111 L30 111 Z" fill="#ffd34d"/>
+        <path d="M92 75 L106 67 L134 67 C142 67 146 71 150 77 L155 92 L88 92 Z" fill="#cfe8ff" stroke="#b82c2c" stroke-width="2"/>
+        <g class="eyes"><ellipse cx="114" cy="80" rx="8.5" ry="9.5" fill="#fff"/><circle cx="116.5" cy="81" r="4.8" fill="#22334a"/><circle cx="118" cy="79.3" r="1.6" fill="#fff"/>
+          <ellipse cx="138" cy="80" rx="8.5" ry="9.5" fill="#fff"/><circle cx="140.5" cy="81" r="4.8" fill="#22334a"/><circle cx="142" cy="79.3" r="1.6" fill="#fff"/></g>
+        <circle cx="64" cy="118" r="9.5" fill="#fff"/><path d="M61.5 114 L65 112 L65 124" fill="none" stroke="#22334a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M168 117 Q178 125 188 116" fill="none" stroke="#7a1c1c" stroke-width="2.6" stroke-linecap="round"/>
+        <ellipse class="lamp" cx="185" cy="99" rx="5.5" ry="4.8" fill="#fff3b0" stroke="#b82c2c" stroke-width="1.2"/>
+      </g>
+      ${wheel("wb", 62)}${wheel("wf", 160)}
+    </g>`);
+  }
+
+  /* ---------- Drache Frido ---------- */
+  function dragon(){
+    const M = "#7fd8b0", B = "#dff7d6";
+    return svg("dragon", `<g class="pose"><g class="bob">
+      <g class="wing wing-far"><g transform="translate(-18 4)"><path d="M100 80 C96 52 108 26 132 16 C128 36 140 46 152 52 C134 54 116 64 100 80 Z" fill="#3a9fc0"/></g></g>
+      <g class="tail"><path d="M64 98 C46 108 30 102 20 88" fill="none" stroke="${M}" stroke-width="11" stroke-linecap="round"/><path d="M22 90 L6 78 L12 96 Z" fill="#3fb5c9"/></g>
+      <g class="dleg dl-back"><rect x="74" y="104" width="12" height="20" rx="6" fill="#6cc8a0"/><ellipse cx="82" cy="124" rx="7" ry="4.5" fill="#6cc8a0"/></g>
+      <g class="torso">
+        <path d="M70 76 L74 66 L80 74 L86 62 L92 72 L98 60 L104 72" fill="#3fb5c9"/>
+        <ellipse cx="96" cy="94" rx="35" ry="23" fill="${M}"/>
+        <ellipse cx="101" cy="103" rx="25" ry="12" fill="${B}"/>
+        <path d="M86 100 L116 100 M88 106 L114 106" stroke="#c4ebbd" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <g class="dleg dl-front"><rect x="110" y="102" width="12" height="20" rx="6" fill="${M}"/><ellipse cx="119" cy="122" rx="7" ry="4.5" fill="${M}"/></g>
+      <g class="head">
+        <ellipse cx="122" cy="80" rx="13" ry="17" fill="${M}"/>
+        <path d="M130 50 L122 30 L138 46 Z" fill="#f4e6b4"/><path d="M144 47 L142 28 L152 46 Z" fill="#f4e6b4"/>
+        <ellipse cx="140" cy="64" rx="22" ry="18" fill="${M}"/>
+        <ellipse cx="158" cy="71" rx="15" ry="10.5" fill="${M}"/>
+        <g class="maw"><ellipse cx="163" cy="78" rx="8" ry="5.5" fill="#7a2626"/></g>
+        <path d="M150 77 Q160 82 171 76" fill="none" stroke="#2f7d62" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="164" cy="67" r="1.7" fill="#2f7d62"/><circle cx="169" cy="68" r="1.7" fill="#2f7d62"/>
+        <circle cx="132" cy="70" r="4.5" fill="#ffb3c4" opacity=".8"/>
+        <g class="eyes"><circle cx="141" cy="58" r="6.5" fill="#1f2d3a"/><circle cx="143" cy="55.5" r="2.2" fill="#fff"/></g>
+        <g class="flame"><path d="M168 76 C182 60 204 62 224 70 C208 75 208 81 226 88 C205 93 184 90 168 80 Z" fill="#ff8a1e"/>
+          <path d="M170 77 C182 68 198 69 210 73 C200 77 200 80 212 84 C198 87 184 85 170 79 Z" fill="#ffcf33"/>
+          <path d="M172 77.5 C180 74 188 74 194 76 C188 78 188 79 194 81 C186 82 178 81 172 78.5 Z" fill="#fff6c2"/></g>
+      </g>
+      <g class="wing wing-near"><g transform="translate(-20 4)"><path d="M104 82 C100 48 118 22 146 10 C142 32 154 44 168 48 C146 52 124 64 104 82 Z" fill="#4fbfdf"/>
+        <path d="M108 76 C114 56 126 38 144 16 M112 78 C124 64 138 54 160 48" fill="none" stroke="#8fdcef" stroke-width="2.2" stroke-linecap="round"/></g></g>
+    </g></g>`);
+  }
+
+  /* ---------- Fee Feli ---------- */
+  function fairy(){
+    const S = "#ffdcc6", H = "#f4c95d", D = "#b57be0";
+    return svg("fairy", `<g class="pose"><g class="bob">
+      <g class="wing wing-far" opacity=".8"><path d="M96 74 C78 44 60 26 46 32 C36 42 52 66 92 80 Z" fill="#cdb8f3"/><path d="M94 84 C72 88 58 104 66 112 C78 116 88 100 96 88 Z" fill="#e3c9f5"/></g>
+      <path class="hair-back" d="M100 48 C88 66 84 92 72 106 C88 104 100 88 104 70 Z" fill="${H}"/>
+      <g class="fleg fl-back"><path d="M104 118 C102 128 98 134 92 140" fill="none" stroke="${S}" stroke-width="5" stroke-linecap="round"/><ellipse cx="90" cy="141" rx="6" ry="3.6" fill="#9b5fd0"/></g>
+      <g class="fleg fl-front"><path d="M112 118 C112 128 110 136 106 144" fill="none" stroke="${S}" stroke-width="5" stroke-linecap="round"/><ellipse cx="104" cy="145" rx="6" ry="3.6" fill="#9b5fd0"/></g>
+      <g class="arm-far"><path d="M102 80 C96 88 94 96 96 102" fill="none" stroke="${S}" stroke-width="5" stroke-linecap="round"/></g>
+      <path d="M98 84 C92 98 84 110 80 122 C96 130 120 130 134 121 C128 108 122 96 116 84 Z" fill="${D}"/>
+      <path d="M80 122 C86 116 92 126 98 120 C104 128 110 118 116 126 C122 118 128 126 134 121 C130 130 86 132 80 122 Z" fill="#e79bd0"/>
+      <rect x="98" y="72" width="19" height="17" rx="7" fill="${D}"/>
+      ${star(107, 104, 4, "#f7d7f2")}
+      <g class="head">
+        <circle cx="109" cy="57" r="16.5" fill="${S}"/>
+        <path d="M93 54 C92 38 104 32 114 34 C124 36 128 44 124 50 C116 44 104 46 98 58 Z" fill="${H}"/>
+        <circle cx="98" cy="40" r="4" fill="#f59ac0"/><circle cx="106" cy="35" r="4" fill="#fff"/><circle cx="115" cy="35" r="4" fill="#f59ac0"/><circle cx="122" cy="40" r="3.6" fill="#fff"/>
+        <circle cx="106" cy="35" r="1.4" fill="#ffd66b"/><circle cx="122" cy="40" r="1.3" fill="#ffd66b"/>
+        <g class="eyes"><ellipse cx="115" cy="56" rx="3" ry="3.6" fill="#3a2a4a"/><circle cx="116" cy="54.8" r="1.1" fill="#fff"/></g>
+        <path d="M117 51.5 l2.6 -2" stroke="#3a2a4a" stroke-width="1.3" stroke-linecap="round"/>
+        <circle cx="118" cy="63" r="3.2" fill="#f7a8b8" opacity=".75"/>
+        <path d="M113 66 Q117 69 121 65.5" fill="none" stroke="#c0566f" stroke-width="1.6" stroke-linecap="round"/>
+      </g>
+      <g class="arm-wand">
+        <path d="M114 78 C122 76 130 72 136 68" fill="none" stroke="${S}" stroke-width="5" stroke-linecap="round"/>
+        <path d="M136 68 L150 42" stroke="#d6a83a" stroke-width="3" stroke-linecap="round"/>
+        <g class="wandglow"><circle cx="151" cy="40" r="13" fill="#ffe27a" opacity=".55"/>${star(171, 32, 5, "#ffcf33", "spark s1")}${star(140, 24, 4.5, "#f59ac0", "spark s2")}${star(166, 54, 4, "#ffcf33", "spark s3")}</g>
+        ${star(151, 40, 7.5, "#ffd447", "wand-tip")}
+      </g>
+      <g class="wing wing-near" opacity=".85"><path d="M100 74 C86 40 72 18 56 22 C44 30 58 60 96 80 Z" fill="#d9c7f7"/><path d="M98 84 C78 92 66 110 76 116 C88 118 96 100 100 88 Z" fill="#edd5f8"/>
+        <path d="M96 74 C84 54 72 38 60 30" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/></g>
+    </g></g>`);
+  }
+
+  window.FIG_SVG = {dog: dog(), lion: lion(), unicorn: unicorn(), car: car(), dragon: dragon(), fairy: fairy()};
+})();
+
+const FIGS = {
+  dog:{name:"Fino",kind:"Hund",m:{moving:"Laufen",emph:"Männchen",up:"Hochspringen",down:"Hinlegen",sit:"Sitz"}},
+  lion:{name:"Fiete",kind:"Löwe",m:{moving:"Laufen",emph:"Brüllen",up:"Hügel hinauf",down:"Hügel hinunter",sit:"Sitz"}},
+  car:{name:"Ferri",kind:"Rennauto",m:{moving:"Fahren",emph:"Scheinwerfer",up:"Rampe hoch",down:"Rampe runter",sit:"Stehen bleiben"}},
+  dragon:{name:"Frido",kind:"Drache",m:{moving:"Fliegen",emph:"Feuer speien",up:"Steigflug",down:"Sinkflug",sit:"Schweben"}},
+  fairy:{name:"Feli",kind:"Fee",m:{moving:"Schweben",emph:"Zaubern",up:"Steigflug",down:"Sinkflug",sit:"Anhalten"}},
+  unicorn:{name:"Funkel",kind:"Einhorn",m:{moving:"Galoppieren",emph:"Horn leuchtet",up:"Regenbogen hinauf",down:"Regenbogen hinunter",sit:"Stehen bleiben"}}
+};
+const MEANING = {moving:"Normales Lesen: Wörter einer Sinneinheit zusammen lesen.",emph:"Betonung: dieses Wort stärker sagen.",up:"Steigende Stimme (↗).",down:"Fallende Stimme (↘).",sit:"Sprechpause (||)."};
+const STATES = ["moving","emph","up","down","sit"];
+function figBox(key){
+  return `<div class="fig f-${key}">
+    <svg class="ground g-hill-up" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M0 40 C40 40 90 6 160 2 L160 40 Z" fill="var(--hill)"/></svg>
+    <svg class="ground g-hill-down" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M0 2 C70 6 120 40 160 40 L0 40 Z" fill="var(--hill)"/></svg>
+    <svg class="ground g-ramp-up" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M10 40 L150 4 L150 40 Z" fill="var(--ramp)"/></svg>
+    <svg class="ground g-ramp-down" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M10 4 L150 40 L10 40 Z" fill="var(--ramp)"/></svg>
+    <div class="lift">${key==="unicorn"?RAINBOW:""}<div class="body">${FIG_SVG[key]}</div></div></div>`;
+}
+const RAINBOW = `<svg class="ground g-rainbow" viewBox="0 0 160 40" preserveAspectRatio="none"><rect x="0" y="22" width="160" height="4" fill="#ff6b8a"/><rect x="0" y="26" width="160" height="4" fill="#ffc34d"/><rect x="0" y="30" width="160" height="4" fill="#6fd08c"/><rect x="0" y="34" width="160" height="4" fill="#6aa8ff"/></svg>`;
+const grid = document.getElementById("grid");
+grid.innerHTML = Object.keys(FIGS).map(k=>`<section class="card" data-k="${k}">
+  <header><h2>${FIGS[k].name}</h2><span class="muted">${FIGS[k].kind}</span></header>
+  <div class="stage">${figBox(k)}</div>
+  <div class="row">${STATES.map(s=>`<button class="btn" type="button" data-s="${s}" aria-pressed="${s==="moving"}">${FIGS[k].m[s]}</button>`).join("")}</div>
+  <p class="what">${MEANING.moving}</p></section>`).join("");
+function setState(card, s){
+  const f = card.querySelector(".fig");
+  STATES.forEach(x=>f.classList.remove(x));
+  f.classList.add(s);
+  if(s!=="moving" && s!=="sit" && card.dataset.k!=="dog" && card.dataset.k!=="car") f.classList.add("moving");
+  if(card.dataset.k==="lion" && (s==="up"||s==="down")) f.classList.add("moving");
+  card.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.s===s));
+  card.querySelector(".what").textContent = MEANING[s];
+}
+grid.addEventListener("click", e=>{ const b = e.target.closest("[data-s]"); if(b) setState(b.closest(".card"), b.dataset.s); });
+document.querySelectorAll(".card").forEach(c=>setState(c,"moving"));
+const sleep = ms=>new Promise(r=>setTimeout(r,ms));
+document.getElementById("allSeq").addEventListener("click", async ()=>{
+  for(const s of ["moving","emph","moving","sit","moving","up","moving","down","moving"]){
+    document.querySelectorAll(".card").forEach(c=>setState(c,s)); await sleep(s==="moving"?1100:1500);
+  }
+});
+</script>
+
+</body></html>

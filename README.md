@@ -5,7 +5,7 @@ Ein Kind wählt eine Figur (Löwe, Hund, Rennauto, Drache, Fee, Einhorn), die ü
 Phrasierung, Pausen, Betonung, Stimmführung und Lesetempo sichtbar macht.
 
 - App: https://lesecoach.github.io/lesebegleiter/
-- Stilprobe Hund Fino (SVG mit beweglichen Körperteilen): https://lesecoach.github.io/lesebegleiter/fino.html
+- Figuren-Vorschau (alle sechs Figuren mit ihren Bewegungen): https://lesecoach.github.io/lesebegleiter/figuren.html
 
 ## Aufbau
 
@@ -13,9 +13,10 @@ Phrasierung, Pausen, Betonung, Stimmführung und Lesetempo sichtbar macht.
 |---|---|
 | `src/app.html` | App (HTML, CSS, JavaScript) mit Platzhaltern für Texte und Bilder |
 | `src/texts.json` | Lesetexte mit Prosodie-Markierungen (`|`, `||`, `↗`, `↘`, `↗↘`, `⇧`, `⇩`, `**fett**`) je Niveaustufe |
-| `src/images.json` | Figurenbilder (WebP, eingebettet) |
-| `src/fino.html` | Stilprobe Fino aus Einzelteilen |
-| `tools/build.py` | Baut `index.html` und `fino.html` |
+| `src/figures.js` | Die sechs Figuren als SVG aus Einzelteilen (Beine mit Kniegelenk, Flügel, Räder …) |
+| `src/figures.css` | Gelenke und Bewegungen: Laufen, Betonung, steigende/fallende Stimme, Pause |
+| `src/figuren.html` | Vorschauseite aller Figuren |
+| `tools/build.py` | Baut `index.html` und `figuren.html` (und `build/` für die Vorschau in Claude) |
 
 Nach Änderungen in `src/`:
 
@@ -27,5 +28,6 @@ python3 tools/build.py
 
 - Figur gibt das Tempo vor; Lernstand wird pro Gerät im Browser gespeichert.
 - Überprüfung (80 %-Schwelle) per Checkliste der Lehrkraft.
-- Geplant: Figuren als SVG mit beweglichen Körperteilen, automatische Prosodie-Auswertung
+- Figuren als SVG mit einzeln beweglichen Körperteilen.
+- Geplant: automatische Prosodie-Auswertung
   (Mikrofon, Wortzeiten, Pausen, Tonhöhe, Lautstärke) direkt auf dem iPad.

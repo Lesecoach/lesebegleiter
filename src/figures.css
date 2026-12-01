@@ -1,0 +1,177 @@
+/* Gelenke und Bewegungen der Lesebegleiter-Figuren.
+   Zustände kommen als Klassen eines Vorfahren:
+   moving = läuft/fährt/fliegt · emph = Betonung · up = steigend · down = fallend · sit = Sprechpause */
+.fg{display:block;width:100%;height:100%;overflow:visible}
+.fg *{transition:transform .4s cubic-bezier(.3,.7,.3,1),opacity .25s,fill .25s}
+.fg .eyes{transform-box:fill-box;transform-origin:50% 50%;animation:fgBlink 4.2s infinite}
+
+/* ---------- Vierbeiner (Hund, Löwe, Einhorn): Hüfte und Knie ---------- */
+.fg.quad .pose{transform-origin:76px 146px}
+.fg.quad .lb1{transform-origin:70px 104px}.fg.quad .lb1 .shin{transform-origin:70px 121px}
+.fg.quad .lb2{transform-origin:84px 104px}.fg.quad .lb2 .shin{transform-origin:84px 121px}
+.fg.quad .lf1{transform-origin:126px 100px}.fg.quad .lf1 .shin{transform-origin:126px 117px}
+.fg.quad .lf2{transform-origin:112px 100px}.fg.quad .lf2 .shin{transform-origin:112px 117px}
+.fg.quad .torso{transform-origin:98px 110px;animation:fgBreathe 2.2s ease-in-out infinite}
+.fg.quad .tail{transform-origin:56px 90px;animation:fgWagSoft 1.1s ease-in-out infinite}
+.fg.quad .head{transform-origin:132px 86px}
+.moving .fg.quad .lb1,.moving .fg.quad .lf2{animation:fgThighA .56s ease-in-out infinite}
+.moving .fg.quad .lb2,.moving .fg.quad .lf1{animation:fgThighB .56s ease-in-out infinite}
+.moving .fg.quad .lf1 .shin,.moving .fg.quad .lf2 .shin{animation:fgShinF .56s ease-in-out infinite}
+.moving .fg.quad .lf1 .shin{animation-delay:-.28s}
+.moving .fg.quad .lb1 .shin,.moving .fg.quad .lb2 .shin{animation:fgShinH .56s ease-in-out infinite}
+.moving .fg.quad .lb2 .shin{animation-delay:-.28s}
+.moving .fg.quad .bob{animation:fgBob .28s ease-in-out infinite alternate}
+.moving .fg.quad .head{animation:fgNod .56s ease-in-out infinite}
+.moving .fg.quad .tail{animation:fgWag .38s ease-in-out infinite}
+
+/* Hund Fino */
+.fg.dog .ear-near{transform-origin:137px 44px}.fg.dog .ear-far{transform-origin:160px 40px;animation:fgTwitch 3.1s ease-in-out infinite}
+.fg.dog .tongue{transform-origin:166px 81px;animation:fgPant .5s ease-in-out infinite alternate}
+.moving .fg.dog .ear-near{animation:fgFlop .56s ease-in-out infinite}
+.emph .fg.dog .pose{transform:translateY(-12px) rotate(-55deg)}
+.emph .fg.dog .lb1,.emph .fg.dog .lb2{animation:none;transform:rotate(34deg)}
+.emph .fg.dog .lb1 .shin,.emph .fg.dog .lb2 .shin{animation:none;transform:rotate(22deg)}
+.emph .fg.dog .lf1{animation:none;transform:rotate(-30deg)}.emph .fg.dog .lf2{animation:none;transform:rotate(-14deg)}
+.emph .fg.dog .lf1 .shin,.emph .fg.dog .lf2 .shin{animation:none;transform:rotate(85deg)}
+.emph .fg.dog .head{animation:none;transform:rotate(50deg)}
+.emph .fg.dog .bob{animation:none}
+.up .fg.dog .pose{transform:rotate(-10deg)}
+.up .fg.dog .lf1,.up .fg.dog .lf2{animation:none;transform:rotate(-48deg)}
+.up .fg.dog .lf1 .shin,.up .fg.dog .lf2 .shin{animation:none;transform:rotate(70deg)}
+.up .fg.dog .lb1,.up .fg.dog .lb2{animation:none;transform:rotate(40deg)}
+.up .fg.dog .lb1 .shin,.up .fg.dog .lb2 .shin{animation:none;transform:rotate(-55deg)}
+.up .fg.dog .ear-near{animation:none;transform:rotate(-60deg)}.up .fg.dog .ear-far{animation:none;transform:rotate(-28deg)}
+.up .fg.dog .tail{animation:none;transform:rotate(-30deg)}
+.down .fg.dog .pose{transform:translateY(21px)}
+.down .fg.dog .lf1,.down .fg.dog .lf2{animation:none;transform:rotate(-58deg)}
+.down .fg.dog .lf1 .shin,.down .fg.dog .lf2 .shin{animation:none;transform:rotate(-34deg)}
+.down .fg.dog .lb1,.down .fg.dog .lb2{animation:none;transform:rotate(-84deg)}
+.down .fg.dog .lb1 .shin,.down .fg.dog .lb2 .shin{animation:none;transform:rotate(172deg)}
+.down .fg.dog .head{animation:none;transform:rotate(8deg) translateY(5px)}
+.down .fg.dog .bob{animation:none}
+.down .fg.dog .tail{animation:none!important;transform:rotate(-78deg)}
+.sit .fg.dog .pose,.sit .fg.lion .pose{transform:translate(-2px,13px) rotate(-22deg)}
+.sit .fg.dog .lf1,.sit .fg.dog .lf2,.sit .fg.lion .lf1,.sit .fg.lion .lf2{animation:none;transform:rotate(22deg)}
+.sit .fg.dog .lf1 .shin,.sit .fg.dog .lf2 .shin,.sit .fg.lion .lf1 .shin,.sit .fg.lion .lf2 .shin{animation:none;transform:none}
+.sit .fg.dog .lb1,.sit .fg.dog .lb2,.sit .fg.lion .lb1,.sit .fg.lion .lb2{animation:none;transform:rotate(-72deg)}
+.sit .fg.dog .lb1 .shin,.sit .fg.dog .lb2 .shin,.sit .fg.lion .lb1 .shin,.sit .fg.lion .lb2 .shin{animation:none;transform:rotate(100deg)}
+.sit .fg.dog .head,.sit .fg.lion .head{animation:none;transform:rotate(16deg)}
+.sit .fg.dog .bob,.sit .fg.lion .bob{animation:none}
+
+/* Löwe Fiete: Kopf heben, Maul auf, Mähne leuchtet */
+.fg.lion .maw{transform-origin:164px 75px;transform:scaleY(.12)}
+.fg.lion .rays{opacity:0;transform-origin:146px 60px}
+.fg.lion .mane{transform-origin:146px 60px}
+.emph .fg.lion .head{animation:none;transform:rotate(-16deg)}
+.emph .fg.lion .maw{transform:scaleY(1)}
+.emph .fg.lion .mane{fill:#ffb52e;transform:scale(1.06)}
+.emph .fg.lion .rays{opacity:1;animation:fgSpin 1.4s linear infinite}
+
+/* Einhorn Funkel: galoppiert, Horn leuchtet */
+.fg.unicorn .mane,.fg.unicorn .mane-front{transform-origin:146px 40px;animation:fgSway 1.8s ease-in-out infinite}
+.fg.unicorn .hornglow{opacity:0;transform-origin:170px 8px}
+.fg.unicorn .spark{transform-box:fill-box;transform-origin:50% 50%}
+.moving .fg.unicorn .leg,.moving .fg.unicorn .leg .shin{animation-duration:.4s!important}
+.moving .fg.unicorn .bob{animation:fgRock .4s ease-in-out infinite}
+.moving .fg.unicorn .mane,.moving .fg.unicorn .mane-front{animation-duration:.4s}
+.moving .fg.unicorn .tail{animation:fgSway .4s ease-in-out infinite}
+.emph .fg.unicorn .hornglow{opacity:1;animation:fgPulse .9s ease-in-out infinite}
+.emph .fg.unicorn .spark{animation:fgTwinkle .9s ease-out infinite}
+.emph .fg.unicorn .s2{animation-delay:.15s}.emph .fg.unicorn .s3{animation-delay:.3s}
+.emph .fg.unicorn .head{animation:none;transform:rotate(-6deg)}
+
+/* ---------- Rennauto Ferri ---------- */
+.fg.car .wb{transform-origin:62px 130px}.fg.car .wf{transform-origin:160px 130px}
+.fg.car .beam{opacity:0;transform-origin:188px 100px;transform:scaleX(.4)}
+.fg.car .puffs circle{opacity:0;transform-box:fill-box;transform-origin:50% 50%}
+.fg.car .bob{animation:fgIdleCar 2.4s ease-in-out infinite}
+.moving .fg.car .wheel{animation:fgSpinFast .45s linear infinite}
+.moving .fg.car .bob{animation:fgBounce .22s ease-in-out infinite alternate}
+.moving .fg.car .p1{animation:fgPuff .7s ease-out infinite}.moving .fg.car .p2{animation:fgPuff .7s ease-out .35s infinite}
+.emph .fg.car .beam{opacity:1;transform:scaleX(1)}
+.emph .fg.car .lamp{fill:#ffe45c}
+
+/* ---------- Drache Frido ---------- */
+.fg.dragon .wing-near{transform-origin:86px 84px;animation:fgFlap 1.1s ease-in-out infinite}
+.fg.dragon .wing-far{transform-origin:84px 82px;animation:fgFlapFar 1.1s ease-in-out infinite}
+.fg.dragon .tail{transform-origin:64px 98px;animation:fgSway 1.6s ease-in-out infinite}
+.fg.dragon .bob{animation:fgHover 1.6s ease-in-out infinite}
+.fg.dragon .head{transform-origin:122px 90px}
+.fg.dragon .dleg{transform-box:fill-box;transform-origin:50% 0;animation:fgDangle 1.6s ease-in-out infinite}
+.fg.dragon .maw{transform-origin:163px 75px;transform:scaleY(.15)}
+.fg.dragon .flame{transform-origin:168px 77px;transform:scaleX(0);opacity:0}
+.moving .fg.dragon .wing-near,.moving .fg.dragon .wing-far,.up .fg.dragon .wing-near,.up .fg.dragon .wing-far{animation-duration:.5s}
+.down .fg.dragon .wing-near,.down .fg.dragon .wing-far{animation:none;transform:rotate(-12deg)}
+.emph .fg.dragon .maw{transform:scaleY(1)}
+.emph .fg.dragon .flame{opacity:1;transform:scaleX(1);animation:fgFlicker .18s ease-in-out infinite alternate}
+.emph .fg.dragon .head{transform:rotate(-4deg)}
+.sit .fg.dragon .wing-near,.sit .fg.dragon .wing-far{animation-duration:1.4s}
+
+/* ---------- Fee Feli ---------- */
+.fg.fairy .wing-near{transform-origin:98px 80px;animation:fgFlutter .7s ease-in-out infinite}
+.fg.fairy .wing-far{transform-origin:96px 80px;animation:fgFlutterFar .7s ease-in-out infinite}
+.fg.fairy .bob{animation:fgHover 1.6s ease-in-out infinite}
+.fg.fairy .hair-back{transform-origin:102px 50px;animation:fgSway 1.6s ease-in-out infinite}
+.fg.fairy .fl-back{transform-origin:104px 118px;animation:fgKick 1.6s ease-in-out infinite}
+.fg.fairy .fl-front{transform-origin:112px 118px;animation:fgKick 1.6s ease-in-out -.8s infinite}
+.fg.fairy .head{transform-origin:108px 74px}
+.fg.fairy .arm-wand{transform-origin:114px 78px}
+.fg.fairy .wandglow{opacity:0}
+.fg.fairy .spark{transform-box:fill-box;transform-origin:50% 50%}
+.moving .fg.fairy .wing-near,.moving .fg.fairy .wing-far,.up .fg.fairy .wing-near,.up .fg.fairy .wing-far{animation-duration:.32s}
+.down .fg.fairy .wing-near,.down .fg.fairy .wing-far{animation:none;transform:rotate(-14deg)}
+.emph .fg.fairy .arm-wand{transform:rotate(-24deg)}
+.emph .fg.fairy .wandglow{opacity:1;animation:fgPulse .8s ease-in-out infinite}
+.emph .fg.fairy .spark{animation:fgTwinkle .8s ease-out infinite}
+.emph .fg.fairy .s2{animation-delay:.15s}.emph .fg.fairy .s3{animation-delay:.3s}
+.emph .fg.fairy .head{transform:rotate(-6deg)}
+
+/* ---------- Keyframes ---------- */
+@keyframes fgBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025,1.04)}}
+@keyframes fgBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes fgTwitch{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-18deg)}90%{transform:rotate(4deg)}}
+@keyframes fgPant{from{transform:scaleY(1)}to{transform:scaleY(1.35)}}
+@keyframes fgWagSoft{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(12deg)}}
+@keyframes fgWag{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(26deg)}}
+@keyframes fgThighA{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-26deg)}}
+@keyframes fgThighB{0%,100%{transform:rotate(-26deg)}50%{transform:rotate(24deg)}}
+@keyframes fgShinF{0%{transform:rotate(0)}22%{transform:rotate(48deg)}45%,100%{transform:rotate(0)}}
+@keyframes fgShinH{0%{transform:rotate(0)}22%{transform:rotate(-38deg)}45%,100%{transform:rotate(0)}}
+@keyframes fgBob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+@keyframes fgNod{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
+@keyframes fgFlop{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(12deg)}}
+@keyframes fgSpin{to{transform:rotate(360deg)}}
+@keyframes fgSpinFast{to{transform:rotate(360deg)}}
+@keyframes fgSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+@keyframes fgRock{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-7px) rotate(-3deg)}65%{transform:translateY(-2px) rotate(2deg)}}
+@keyframes fgPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes fgTwinkle{0%{opacity:0;transform:scale(.3) rotate(0)}35%{opacity:1;transform:scale(1.2) rotate(30deg)}100%{opacity:0;transform:scale(.6) rotate(80deg)}}
+@keyframes fgIdleCar{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}
+@keyframes fgBounce{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+@keyframes fgPuff{0%{opacity:.9;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(-14px,-6px) scale(1.4)}}
+@keyframes fgFlap{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(26deg) scaleY(.85)}}
+@keyframes fgFlapFar{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(22deg) scaleY(.8)}}
+@keyframes fgHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes fgDangle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(8deg)}}
+@keyframes fgFlicker{from{transform:scaleX(.92) scaleY(.95)}to{transform:scaleX(1.06) scaleY(1.05)}}
+@keyframes fgFlutter{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg) scaleX(.9)}}
+@keyframes fgFlutterFar{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg) scaleX(.85)}}
+@keyframes fgKick{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+
+/* ---------- Figur im Text: Höhe, Neigung und Untergrund ---------- */
+.fig .lift{position:absolute;inset:0;transition:transform .42s cubic-bezier(.3,.7,.4,1)}
+.fig .body{position:absolute;inset:0}
+.fig.up .lift{transform:translateY(-34px) rotate(-10deg)}
+.fig.down .lift{transform:translateY(12px) rotate(9deg)}
+.fig.f-dog.up .lift{transform:translateY(-38px)}
+.fig.f-dog.down .lift{transform:none}
+.fig.f-fairy.up .lift,.fig.f-dragon.up .lift{transform:translateY(-36px) rotate(-6deg)}
+.fig.f-fairy.down .lift,.fig.f-dragon.down .lift{transform:translateY(12px) rotate(8deg)}
+.fig .ground{position:absolute;left:-30%;width:160%;bottom:-6px;height:40px;opacity:0;transition:opacity .25s,transform .42s cubic-bezier(.3,.7,.4,1);pointer-events:none;overflow:visible}
+.fig.f-lion.up .g-hill-up,.fig.f-lion.down .g-hill-down{opacity:1}
+.fig.f-car.up .g-ramp-up,.fig.f-car.down .g-ramp-down{opacity:1}
+.fig.f-unicorn .g-rainbow{opacity:1;bottom:-4px}
+.fig.f-unicorn.up .g-rainbow{transform:translateY(-4px) rotate(-12deg)}
+.fig.f-unicorn.down .g-rainbow{transform:translateY(4px) rotate(10deg)}
+.fig.paused .fg *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.fg *{animation:none!important}}

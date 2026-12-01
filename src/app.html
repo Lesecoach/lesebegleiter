@@ -13,7 +13,7 @@
   --tint1:#d9e9ff; --tint2:#ffe6d1; --ramp:#8d99a6; --hill:#5fb36b; --shadow:0 1px 2px rgba(20,40,70,.08),0 6px 18px rgba(20,40,70,.08);
   --f-read:"Andika","Comic Neue","Trebuchet MS",system-ui,sans-serif;
   --f-head:"Fredoka","Andika","Trebuchet MS",system-ui,sans-serif;
-  --read-size:24px; --lane:114px; --fw:68px; --fh:68px;
+  --read-size:24px; --lane:128px; --fw:96px; --fh:77px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#121922; --surface:#1b2430; --paper:#18212c; --ink:#edf2f7; --muted:#9fb0c1; --line:#2b3948;
@@ -27,7 +27,7 @@
   --sun:#ffc933; --sun-soft:#5b4910; --leaf:#6cc483; --leaf-soft:#1e3426; --berry:#f07aae;
   --tint1:#21354f; --tint2:#47311f; --ramp:#6c7886; --hill:#3f8f4c; --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.3);
   color-scheme:dark}
-@media (max-width:560px){:root{--read-size:21px; --lane:104px; --fw:58px; --fh:58px}.brand{font-size:19px}.top{flex-wrap:nowrap}}
+@media (max-width:560px){:root{--read-size:21px; --lane:116px; --fw:80px; --fh:64px}.brand{font-size:19px}.top{flex-wrap:nowrap}}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -68,9 +68,7 @@ button{font:inherit;color:inherit}
 .home-hero{display:flex;flex-direction:column;gap:18px;justify-content:center}
 .home-hero h1{font-size:clamp(34px,6vw,54px)}
 .parade{display:flex;gap:4px;align-items:flex-end;flex-wrap:wrap}
-.parade img{height:72px;width:auto;transition:transform .3s}
-.parade img:nth-child(odd){animation:bob 2.4s ease-in-out infinite}
-.parade img:nth-child(even){animation:bob 2.4s ease-in-out .6s infinite}
+.parade{flex-wrap:nowrap}.parade .mini{width:min(78px,15vw)}
 .today dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0 0}
 .today dt{color:var(--muted)}
 .today dd{margin:0;font-weight:700;min-width:0}
@@ -82,17 +80,17 @@ button{font:inherit;color:inherit}
 .pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px 14px;border-radius:20px;background:var(--surface);border:3px solid var(--line);cursor:pointer;transition:transform .15s,border-color .15s}
 .pick:hover{transform:translateY(-3px)}
 .pick[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.pick img{height:110px;width:auto;max-width:100%;object-fit:contain}
+.pick .mini{width:150px}
 .pick b{font-family:var(--f-head);font-size:22px}
 .pick span{color:var(--muted);font-size:15px}
 
 /* speech bubble */
 .talk{display:flex;gap:16px;align-items:flex-start}
-.talk img{width:110px;height:auto;flex:none}
+.talk .mini{width:130px}
 .bubble{position:relative;background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:16px 18px;font-size:20px;line-height:1.45;min-width:0;flex:1}
 .bubble::before{content:"";position:absolute;left:-12px;top:26px;width:20px;height:20px;background:var(--surface);border-left:2px solid var(--line);border-bottom:2px solid var(--line);transform:rotate(45deg)}
 .bubble p{margin:0 0 8px}.bubble p:last-child{margin:0}
-@media (max-width:560px){.talk{flex-direction:column;align-items:center}.talk img{width:90px}.bubble::before{display:none}}
+@media (max-width:560px){.talk{flex-direction:column;align-items:center}.talk .mini{width:110px}.bubble::before{display:none}}
 
 /* legend of moves */
 .moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
@@ -128,73 +126,14 @@ button{font:inherit;color:inherit}
 .taphelp .w{cursor:pointer}
 .taphelp .wt:hover{outline:2px dashed var(--accent)}
 
-/* the figure */
+/* the figure (drawings and joints: figures.css) */
 .fig{position:absolute;left:0;top:0;width:var(--fw);height:var(--fh);z-index:5;pointer-events:none;transition-property:transform;transition-timing-function:linear;will-change:transform}
 .fig.hide{opacity:0}
-.lift{position:absolute;inset:0;transition:transform .42s cubic-bezier(.3,.7,.4,1)}
-.body{position:absolute;inset:0;transform-origin:50% 100%;transition:transform .3s,filter .3s}
-.body img{width:100%;height:100%;object-fit:contain;display:block}
-.fig.moving .body{animation:walk .42s ease-in-out infinite}
-.fig.f-fairy .body,.fig.f-dragon .body{animation:hover 1.6s ease-in-out infinite}
-.fig.f-fairy.moving .body,.fig.f-dragon.moving .body{animation:flap .5s ease-in-out infinite}
-.fig.f-car.moving .body{animation:drive .3s linear infinite}
-.fig.f-unicorn.moving .body{animation:gallop .36s ease-in-out infinite}
-.fig.paused .body{animation-play-state:paused}
-.fig.up .lift{transform:translateY(-34px) rotate(-10deg)}
-.fig.down .lift{transform:translateY(12px) rotate(9deg)}
-.fig.f-dog.up .lift{transform:translateY(-38px)}
-.fig.f-dog.down .lift{transform:translateY(10px)}
-.fig.f-dog.down .body{transform:scaleY(.62) scaleX(1.12);animation:none}
-.fig.f-fairy.up .lift,.fig.f-dragon.up .lift{transform:translateY(-36px) rotate(-6deg)}
-.fig.f-fairy.down .lift,.fig.f-dragon.down .lift{transform:translateY(12px) rotate(8deg)}
-/* pause poses */
-.fig.f-lion.sit .body,.fig.f-dog.sit .body{transform:scaleY(.84) scaleX(1.06);animation:none}
-.fig.f-car.sit .body,.fig.f-unicorn.sit .body{animation:none}
-.fig.f-fairy.sit .body,.fig.f-dragon.sit .body{animation:hover 1.6s ease-in-out infinite}
-/* emphasis poses */
-.fig.f-lion.emph .body{animation:none;transform:rotate(-9deg) scale(1.1);filter:drop-shadow(0 0 8px var(--sun)) drop-shadow(0 0 3px var(--sun))}
-.fig.f-dog.emph .body{transform:translateY(-6px) rotate(-14deg) scaleY(1.14);animation:none}
-.fig.f-car.emph .body{filter:drop-shadow(0 0 6px var(--sun))}
-.fig.f-unicorn.emph .body{filter:drop-shadow(0 0 5px var(--sun))}
-.fig.f-fairy.emph .body{filter:drop-shadow(0 0 4px var(--sun))}
-
-/* ground pieces under the figure */
-.ground{position:absolute;left:-30%;width:160%;bottom:-6px;height:40px;opacity:0;transition:opacity .25s;pointer-events:none;overflow:visible}
-.ground path{transition:d .3s}
-.fig.f-lion.up .g-hill-up,.fig.f-lion.down .g-hill-down{opacity:1}
-.fig.f-car.up .g-ramp-up,.fig.f-car.down .g-ramp-down{opacity:1}
-.fig.f-unicorn .g-rainbow{opacity:1}
-.g-rainbow{transition:transform .42s cubic-bezier(.3,.7,.4,1),opacity .25s}
-.fig.f-unicorn.up .g-rainbow{transform:translateY(-22px) rotate(-12deg)}
-.fig.f-unicorn.down .g-rainbow{transform:translateY(8px) rotate(10deg)}
-
-/* effects */
-.fx{position:absolute;pointer-events:none;opacity:0}
-.fx.rays{inset:-30%;border-radius:50%;background:repeating-conic-gradient(var(--sun) 0 8deg,transparent 8deg 26deg);-webkit-mask:radial-gradient(circle,transparent 38%,#000 40%,#000 62%,transparent 64%);mask:radial-gradient(circle,transparent 38%,#000 40%,#000 62%,transparent 64%)}
-.fig.f-lion.emph .fx.rays{animation:pop .9s ease-out}
-.fx.flame{left:78%;top:18%;width:64px;height:26px;border-radius:50% 60% 60% 50%/50%;background:radial-gradient(ellipse at 10% 50%,#fff6c2 0 18%,#ffcf33 30%,#ff8a1e 60%,rgba(255,80,0,0) 75%);transform-origin:0 50%}
-.fig.f-dragon.emph .fx.flame{animation:flame .85s ease-out}
-.fx.beams{right:-6%;top:42%;width:70px;height:34px;transform-origin:0 50%;background:linear-gradient(90deg,rgba(255,226,90,.95),rgba(255,226,90,0));clip-path:polygon(0 38%,100% 0,100% 100%,0 62%)}
-.fig.f-car.emph .fx.beams{animation:pop .9s ease-out;left:88%;right:auto}
-.fx.horn{left:62%;top:-18%;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#fffbe0 0 15%,rgba(255,215,60,.9) 35%,rgba(255,215,60,0) 70%)}
-.fig.f-unicorn.emph .fx.horn{animation:pop .9s ease-out}
-.fx.wand{left:-14%;top:-6%;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#fffbe0 0 14%,rgba(255,205,60,.95) 34%,rgba(255,120,200,0) 70%)}
-.fig.f-fairy.emph .fx.wand{animation:pop .9s ease-out}
-.star{position:absolute;width:12px;height:12px;background:var(--sun);clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);opacity:0}
-.fig.f-unicorn.emph .star,.fig.f-fairy.emph .star{animation:twinkle .9s ease-out}
 .beam-layer{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:visible}
 .beam-layer path{fill:none;stroke-linecap:round}
-
-@keyframes walk{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-@keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-@keyframes flap{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-6px) scaleX(.96)}}
-@keyframes drive{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
-@keyframes gallop{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-6px) rotate(-3deg)}60%{transform:translateY(-2px) rotate(2deg)}}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@keyframes pop{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.05)}70%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
-@keyframes flame{0%{opacity:0;transform:scaleX(.1)}20%{opacity:1;transform:scaleX(1)}70%{opacity:1;transform:scaleX(1.1)}100%{opacity:0;transform:scaleX(1.25)}}
-@keyframes twinkle{0%{opacity:0;transform:scale(.2) rotate(0)}30%{opacity:1;transform:scale(1.2) rotate(40deg)}100%{opacity:0;transform:scale(.6) rotate(90deg)}}
-@media (prefers-reduced-motion:reduce){.fig .body,.parade img{animation:none!important}}
+.mini{flex:none;aspect-ratio:200/160;width:120px;max-width:100%}
+.mini .fg{width:100%;height:100%}
+/*__FIGCSS__*/
 
 .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .countdown{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-head);font-size:96px;color:var(--accent);background:color-mix(in srgb,var(--paper) 70%,transparent);z-index:8}
@@ -204,6 +143,7 @@ button{font:inherit;color:inherit}
 .overlay .card{max-width:720px;width:100%;max-height:100%;overflow:auto}
 .helpbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;max-width:min(560px,calc(100% - 32px));width:max-content}
 .helpbar .card{padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.helpbar .mini{width:56px}
 .bigword{font-size:40px;font-weight:700;letter-spacing:.04em}
 
 /* teacher area */
@@ -271,7 +211,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
 
   <!-- INTRO -->
   <section class="screen" id="s-intro" hidden>
-    <div class="talk"><img id="introImg" alt=""><div class="bubble" id="introBubble"></div></div>
+    <div class="talk"><div id="introImg" class="mini"></div><div class="bubble" id="introBubble"></div></div>
     <div class="paper" style="margin-top:18px">
       <h2>So bewege ich mich</h2>
       <div class="stage" id="demoStage"></div>
@@ -310,7 +250,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
   <section class="screen" id="s-end" hidden>
     <div class="card" style="text-align:center;max-width:720px;margin:10px auto 0">
       <div class="stars" id="endStars"></div>
-      <div class="talk" style="margin-top:14px;text-align:left"><img id="endImg" alt=""><div class="bubble" id="endBubble"></div></div>
+      <div class="talk" style="margin-top:14px;text-align:left"><div id="endImg" class="mini"></div><div class="bubble" id="endBubble"></div></div>
       <div class="row" style="justify-content:center;margin-top:18px"><button class="btn" data-go="home" type="button">Zum Start</button><button class="btn ghost" id="btnEndTeacher" type="button">Für die Lehrkraft: Bericht</button></div>
     </div>
   </section>
@@ -374,7 +314,8 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
 <script>
 "use strict";
 const TEXTS = __TEXTS__;
-const IMG = __IMGS__;
+/*__FIGJS__*/
+const mini = (key, cls) => `<div class="mini ${cls||""}">${FIG_SVG[key]}</div>`;
 
 /* ---------- constants ---------- */
 const ORDER = ["phr","pau","emph","into","tempo"];
@@ -511,9 +452,7 @@ function makeFigure(key){
     <svg class="ground g-ramp-down" viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M10 4 L150 40 L10 40 Z" fill="var(--ramp)"/></svg>
     <div class="lift">
       ${key==="unicorn"?`<svg class="ground g-rainbow" viewBox="0 0 160 40" preserveAspectRatio="none" style="bottom:-10px"><rect x="0" y="22" width="160" height="4" fill="#ff6b8a"/><rect x="0" y="26" width="160" height="4" fill="#ffc34d"/><rect x="0" y="30" width="160" height="4" fill="#6fd08c"/><rect x="0" y="34" width="160" height="4" fill="#6aa8ff"/></svg>`:""}
-      <div class="body"><img src="${IMG[key]}" alt=""></div>
-      <div class="fx rays"></div><div class="fx flame"></div><div class="fx beams"></div><div class="fx horn"></div><div class="fx wand"></div>
-      <i class="star" style="left:70%;top:-14%"></i><i class="star" style="left:96%;top:6%;animation-delay:.12s"></i><i class="star" style="left:52%;top:-26%;animation-delay:.22s"></i>
+      <div class="body">${FIG_SVG[key]}</div>
     </div>`;
   return el;
 }
@@ -557,7 +496,8 @@ class Track{
     if(!this.fig || this.key!=="fairy") return;
     const w = this.el(i); const fx = this.coords(i);
     const lane = parseFloat(getComputedStyle(w).paddingTop);
-    const sx = fx.x + this.fig.offsetWidth*0.06, sy = fx.y + this.fig.offsetHeight*0.12;
+    const tip = this.fig.querySelector(".wand-tip"); const sr = this.stage.getBoundingClientRect(); const trc = tip ? tip.getBoundingClientRect() : null;
+    const sx = trc ? trc.left + trc.width/2 - sr.left : fx.x, sy = trc ? trc.top + trc.height/2 - sr.top : fx.y;
     const tx = w.offsetLeft + w.offsetWidth + 6, ty = w.offsetTop + lane + 4;
     const cx = Math.max(sx, tx) + 30, cy = Math.min(sy, ty) - 10;
     const ns = "http://www.w3.org/2000/svg";
@@ -664,7 +604,8 @@ function buildSession(text){
 
 /* ---------- HOME ---------- */
 function renderHome(){
-  $("#parade").innerHTML = FIG_ORDER.map(k=>`<img src="${IMG[k]}" alt="${FIGS[k].kind} ${FIGS[k].name}">`).join("");
+  $("#parade").innerHTML = FIG_ORDER.map(k=>mini(k)).join("");
+  $("#parade").setAttribute("role","img"); $("#parade").setAttribute("aria-label", FIG_ORDER.map(k=>FIGS[k].kind+" "+FIGS[k].name).join(", "));
   const c = store.config, t = pickText();
   const comps = activeComps();
   $("#todayList").innerHTML = `
@@ -680,13 +621,14 @@ $("#btnStart").addEventListener("click", ()=>{ stopSpeak(); renderPick(); show("
 let pickSel = null;
 function renderPick(){
   pickSel = profile().figure;
-  $("#pickGrid").innerHTML = FIG_ORDER.map(k=>`<button type="button" class="pick" data-fig="${k}" aria-pressed="${pickSel===k}"><img src="${IMG[k]}" alt=""><b>${FIGS[k].name}</b><span>${FIGS[k].kind}</span></button>`).join("");
+  $("#pickGrid").innerHTML = FIG_ORDER.map(k=>`<button type="button" class="pick" data-fig="${k}" aria-pressed="${pickSel===k}">${mini(k, pickSel===k ? "moving" : "")}<b>${FIGS[k].name}</b><span>${FIGS[k].kind}</span></button>`).join("");
   $("#btnPickGo").disabled = !pickSel;
 }
 $("#pickGrid").addEventListener("click", e=>{
   const b = e.target.closest(".pick"); if(!b) return;
   pickSel = b.dataset.fig;
   document.querySelectorAll(".pick").forEach(x=>x.setAttribute("aria-pressed", x===b));
+  document.querySelectorAll(".pick .mini").forEach(m=>m.classList.toggle("moving", m.closest(".pick")===b));
   $("#btnPickGo").disabled = false;
   figSay("Hallo, ich bin "+FIGS[pickSel].name+"!");
 });
@@ -709,7 +651,7 @@ function moveCards(comps, figKey){
 }
 function renderIntro(){
   const F = FIGS[S.figure]; const comps = S.comps;
-  $("#introImg").src = IMG[S.figure];
+  $("#introImg").innerHTML = FIG_SVG[S.figure];
   const KID2 = {phr:"Wörter zusammen lesen", pau:"Pausen machen", emph:"wichtige Wörter stark machen", into:"die Stimme hoch und runter bewegen", tempo:"ein passendes Tempo finden"};
   const kidList = comps.map(k=>KID2[k]);
   const listTxt = kidList.length>1 ? kidList.slice(0,-1).join(", ")+" und "+kidList[kidList.length-1] : kidList[0];
@@ -900,7 +842,7 @@ function syllables(word){
 }
 function offerHelp(i){
   const w = S.flat[i];
-  $("#helpCard").innerHTML = `<img src="${IMG[S.figure]}" alt="" style="width:44px;height:auto"><span style="font-size:18px">Brauchst du Hilfe bei diesem Wort?</span><button class="btn small" id="hYes" type="button">Ja, bitte</button><button class="btn ghost small" id="hNo" type="button">Nein, geht schon</button>`;
+  $("#helpCard").innerHTML = `${mini(S.figure)}<span style="font-size:18px">Brauchst du Hilfe bei diesem Wort?</span><button class="btn small" id="hYes" type="button">Ja, bitte</button><button class="btn ghost small" id="hNo" type="button">Nein, geht schon</button>`;
   $("#helpbar").hidden = false;
   $("#hYes").onclick = ()=>wordHelp(i, true);
   $("#hNo").onclick = ()=>{ hideHelp(); if(S) S.lastProgress = Date.now(); };
@@ -1009,7 +951,7 @@ function showFeedback(){
   const msg = `${praise()} ${hintText(comp, ex)}`;
   S.fb = {comp, ex, msg, next};
   openOverlay(`
-    <div class="talk"><img src="${IMG[S.figure]}" alt=""><div class="bubble"><p>${esc(msg)}</p><p class="muted" style="font-size:17px">${esc(next)}</p><p id="whyBox" hidden style="font-size:18px"></p></div></div>
+    <div class="talk">${mini(S.figure)}<div class="bubble"><p>${esc(msg)}</p><p class="muted" style="font-size:17px">${esc(next)}</p><p id="whyBox" hidden style="font-size:18px"></p></div></div>
     <div class="row" style="margin-top:16px">
       <button class="btn soft" id="fShow" type="button">${ICON('<path d="M8 5v14l11-7z"/>',true)}Zeig es mir</button>
       <button class="btn soft" id="fListen" type="button">${ICON('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>')}Hörbeispiel</button>
@@ -1026,7 +968,7 @@ function showFeedback(){
 function reopenFeedback(){
   if(!S?.fb) return; const {comp, ex, msg, next} = S.fb;
   openOverlay(`
-    <div class="talk"><img src="${IMG[S.figure]}" alt=""><div class="bubble"><p>${esc(msg)}</p><p class="muted" style="font-size:17px">${esc(next)}</p></div></div>
+    <div class="talk">${mini(S.figure)}<div class="bubble"><p>${esc(msg)}</p><p class="muted" style="font-size:17px">${esc(next)}</p></div></div>
     <div class="row" style="margin-top:16px"><button class="btn soft" id="fShow" type="button">Nochmal zeigen</button><button class="btn soft" id="fListen" type="button">Hörbeispiel</button><button class="btn ghost" id="fWhy" type="button">Warum?</button><span class="top-spacer"></span><button class="btn big" id="fNext" type="button">Weiter</button></div>
     <p id="whyBox" hidden style="font-size:18px;margin:12px 0 0"></p>`);
   const timeUp = (Date.now() - S.t0) > 20*60000;
@@ -1085,12 +1027,12 @@ function nextStep(timeUp){
 $("#btnQuit").addEventListener("click", ()=>{
   const wasHold = S?.hold; if(S) S.hold = true;
   openOverlay(`
-    <div class="talk"><img src="${IMG[S.figure]}" alt=""><div class="bubble"><p>Wir sind schon so weit gekommen! Schaffst du noch einen Teil?</p></div></div>
+    <div class="talk">${mini(S.figure)}<div class="bubble"><p>Wir sind schon so weit gekommen! Schaffst du noch einen Teil?</p></div></div>
     <div class="row" style="margin-top:16px"><button class="btn" id="qGo" type="button">Ja, ich lese weiter</button><button class="btn soft" id="qBreak" type="button">Kurze Pause</button><button class="btn ghost" id="qHard" type="button">Der Text ist zu schwer</button><button class="btn ghost" id="qStop" type="button">Ich höre auf</button></div>`);
   figSay("Wir sind schon so weit gekommen! Schaffst du noch einen Teil?");
   $("#qGo").onclick = ()=>{ closeOverlay(); if(S) S.hold = false; };
   $("#qBreak").onclick = ()=>{
-    $("#ovCard").innerHTML = `<div class="talk"><img src="${IMG[S.figure]}" alt=""><div class="bubble"><p>Okay, wir machen eine kurze Pause. Strecke dich mal und atme tief durch. Wenn du bereit bist, tippe auf „Weiter“.</p></div></div><div class="row" style="margin-top:16px"><button class="btn big" id="qBack" type="button">Weiter</button></div>`;
+    $("#ovCard").innerHTML = `<div class="talk">${mini(S.figure)}<div class="bubble"><p>Okay, wir machen eine kurze Pause. Strecke dich mal und atme tief durch. Wenn du bereit bist, tippe auf „Weiter“.</p></div></div><div class="row" style="margin-top:16px"><button class="btn big" id="qBack" type="button">Weiter</button></div>`;
     $("#qBack").onclick = ()=>{ closeOverlay(); if(S) S.hold = false; };
   };
   $("#qHard").onclick = ()=>{
@@ -1098,7 +1040,7 @@ $("#btnQuit").addEventListener("click", ()=>{
     const easier = lower.find(t=>!profile().done.includes(t.title)) || lower[0];
     if(!easier){ $("#ovCard").querySelector(".bubble").innerHTML = "<p>Einen leichteren Text habe ich gerade nicht. Wollen wir diesen Teil noch einmal ganz langsam zusammen lesen?</p>"; store.config.tempo = 60; return; }
     S.log.tooHard = S.text.title;
-    $("#ovCard").innerHTML = `<div class="talk"><img src="${IMG[S.figure]}" alt=""><div class="bubble"><p>Kein Problem! Wir nehmen einen leichteren Text: „${esc(easier.title)}“. Den anderen Text versuchen wir später wieder.</p></div></div><div class="row" style="margin-top:16px"><button class="btn big" id="qEasy" type="button">Los geht's</button></div>`;
+    $("#ovCard").innerHTML = `<div class="talk">${mini(S.figure)}<div class="bubble"><p>Kein Problem! Wir nehmen einen leichteren Text: „${esc(easier.title)}“. Den anderen Text versuchen wir später wieder.</p></div></div><div class="row" style="margin-top:16px"><button class="btn big" id="qEasy" type="button">Los geht's</button></div>`;
     $("#qEasy").onclick = ()=>{ closeOverlay(); const keep = S; S = buildSession(easier); S.figure = keep.figure; S.t0 = keep.t0; S.log = keep.log; S.log.switchedTo = easier.title; startStep(); };
   };
   $("#qStop").onclick = ()=>{ closeOverlay(); S.quitEarly = true; endSession(true); };
@@ -1122,7 +1064,7 @@ function endSession(early){
   p.history.push({date:new Date().toISOString(), text:S.text.title, comps:S.comps, early});
   saveStore();
   const F = FIGS[S.figure];
-  $("#endImg").src = IMG[S.figure];
+  $("#endImg").innerHTML = FIG_SVG[S.figure];
   const nStars = early ? 1 : 3;
   $("#endStars").innerHTML = Array.from({length:3},(_,k)=>`<svg viewBox="0 0 24 24" fill="${k<nStars?"var(--sun)":"var(--line)"}"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`).join("");
   const msg = early

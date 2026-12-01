@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baut index.html und fino.html aus den Dateien in src/.
+"""Baut index.html (App) und figuren.html (Figuren-Vorschau) aus den Dateien in src/.
 Aufruf im Repository-Ordner:  python3 tools/build.py"""
 import json, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -10,11 +10,21 @@ HEAD = ('<!doctype html><html lang="de"><head><meta charset="utf-8">'
         'body{margin:0;font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}'
         '[hidden]{display:none!important}</style></head><body>\n')
 FOOT = '\n</body></html>\n'
-texts = json.loads((src / "texts.json").read_text(encoding="utf-8"))
-images = json.loads((src / "images.json").read_text(encoding="utf-8"))
-app = (src / "app.html").read_text(encoding="utf-8")
-app = app.replace("__TEXTS__", json.dumps(texts, ensure_ascii=False).replace("</", "<\\/"))
-app = app.replace("__IMGS__", json.dumps(images))
-(root / "index.html").write_text(HEAD + app + FOOT, encoding="utf-8")
-(root / "fino.html").write_text(HEAD + (src / "fino.html").read_text(encoding="utf-8") + FOOT, encoding="utf-8")
-print("index.html und fino.html gebaut.")
+read = lambda n: (src / n).read_text(encoding="utf-8")
+figcss, figjs = read("figures.css"), read("figures.js")
+
+def inline(page: str) -> str:
+    page = page.replace("/*__FIGCSS__*/", figcss).replace("/*__FIGJS__*/", figjs)
+    if "__TEXTS__" in page:
+        texts = json.loads(read("texts.json"))
+        page = page.replace("__TEXTS__", json.dumps(texts, ensure_ascii=False).replace("</", "<\\/"))
+    return page
+
+pages = {"index.html": "app.html", "figuren.html": "figuren.html"}
+for out, name in pages.items():
+    body = inline(read(name))
+    (root / out).write_text(HEAD + body + FOOT, encoding="utf-8")
+    # Artefakt-Fassung (ohne eigenes Dokumentgerüst) für die Vorschau in Claude
+    (root / "build").mkdir(exist_ok=True)
+    (root / "build" / name).write_text(body, encoding="utf-8")
+print("Gebaut:", ", ".join(pages))
