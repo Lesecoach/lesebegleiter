@@ -1,0 +1,588 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lesebegleiter"><meta name="theme-color" content="#2b67c6"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>Prosodie-Labor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600&display=swap">
+<style>
+/* Layout: a teacher's workbench. Step cards top to bottom: text → recording → timeline → results → thresholds. */
+:root{--bg:#e7eff6;--surface:#fff;--paper:#fffdf7;--ink:#1d2733;--muted:#566676;--line:#d3dee8;--accent:#2b67c6;--accent-ink:#fff;--accent-soft:#dbe7fa;
+  --ok:#2f8f4e;--ok-soft:#e2f3e5;--no:#c2417a;--no-soft:#fbe3ee;--unsure:#b07a00;--unsure-soft:#fff1c9;--sun:#f5b301;--pitch:#7a4fd0;--level:#2b67c6;--sil:#e8edf2;
+  --f-read:"Andika","Trebuchet MS",system-ui,sans-serif;--f-head:"Fredoka","Andika",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121922;--surface:#1b2430;--paper:#18212c;--ink:#edf2f7;--muted:#9fb0c1;--line:#2b3948;--accent:#86b4ff;--accent-ink:#0c1520;--accent-soft:#1f3150;
+  --ok:#6cc483;--ok-soft:#1e3426;--no:#f07aae;--no-soft:#3d2030;--unsure:#ffc933;--unsure-soft:#3e3412;--pitch:#b99cff;--level:#86b4ff;--sil:#222d39;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121922;--surface:#1b2430;--paper:#18212c;--ink:#edf2f7;--muted:#9fb0c1;--line:#2b3948;--accent:#86b4ff;--accent-ink:#0c1520;--accent-soft:#1f3150;
+  --ok:#6cc483;--ok-soft:#1e3426;--no:#f07aae;--no-soft:#3d2030;--unsure:#ffc933;--unsure-soft:#3e3412;--pitch:#b99cff;--level:#86b4ff;--sil:#222d39;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-read);font-size:16px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 40px}
+.wrap{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:var(--f-head);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:30px}h2{font-size:21px}
+p{margin:0}
+.muted{color:var(--muted)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:8px 16px;border-radius:13px;border:2px solid transparent;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.rec{background:#d23a3a;color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+select,input[type=number]{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-width:0;max-width:100%}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px;min-width:0}
+.textbox{font-size:20px;line-height:1.7;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.textbox b{color:var(--ink)}
+.mk{color:var(--no);font-size:.75em;font-weight:700}
+.meter{flex:1;min-width:140px;height:14px;border-radius:7px;background:var(--sil);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;min-width:4ch}
+.note{border-left:4px solid var(--sun);background:var(--unsure-soft);padding:10px 14px;border-radius:0 12px 12px 0;font-size:15px}
+.err{border-left-color:var(--no);background:var(--no-soft)}
+.tl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.tl canvas{display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface)}
+.tile b{display:block;font-size:14px}
+.tile .v{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .v.ok{color:var(--ok)}.tile .v.no{color:var(--no)}
+.tile small{color:var(--muted);font-size:13px;display:block}
+.items{display:flex;flex-direction:column;gap:6px}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.item .st{font-weight:700;font-size:13px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.st.ok{background:var(--ok-soft);color:var(--ok)}.st.no{background:var(--no-soft);color:var(--no)}.st.unsure{background:var(--unsure-soft);color:var(--unsure)}.st.skip{background:var(--sil);color:var(--muted)}
+.item .desc{min-width:0}
+.item .desc small{display:block;color:var(--muted);font-size:13px}
+.item .acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.item .acts label{font-size:13px;display:flex;gap:4px;align-items:center}
+.mini-btn{min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+details.card summary{cursor:pointer;font-family:var(--f-head);font-size:19px;font-weight:600}
+.params{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.params label{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.params label span{font-weight:700}
+.params input[type=range]{width:100%;accent-color:var(--accent)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+@media (max-width:600px){.item{grid-template-columns:auto 1fr}.item .acts{grid-column:1/-1;justify-content:flex-start}}
+</style>
+
+<div class="wrap">
+  <div class="row" style="justify-content:space-between">
+    <div><h1>Prosodie-Labor</h1><p class="muted">Für Lehrkräfte: Vorlesen aufnehmen, automatisch auswerten und mit der eigenen Einschätzung vergleichen. Die Aufnahme bleibt auf diesem Gerät.</p></div>
+    <a class="btn ghost" href="./">Zur App</a>
+  </div>
+
+  <section class="card">
+    <h2>1 · Text wählen</h2>
+    <div class="row">
+      <label class="f" style="flex:2;min-width:220px">Text<select id="selText"></select></label>
+      <label class="f" style="flex:1;min-width:120px">Teil<select id="selPara"></select></label>
+    </div>
+    <div class="textbox" id="textBox"></div>
+  </section>
+
+  <section class="card">
+    <h2>2 · Aufnehmen</h2>
+    <p class="muted">Am besten mit Kopfhörer-Mikrofon in einem ruhigen Raum. Erst auf „Aufnahme starten“ tippen, dann vorlesen lassen, danach „Stopp“.</p>
+    <div class="row">
+      <button class="btn rec" id="btnRec" type="button">Aufnahme starten</button>
+      <button class="btn ghost" id="btnStop" type="button" disabled>Stopp</button>
+      <span class="timer" id="recTime">0:00</span>
+      <div class="meter" aria-label="Lautstärke"><i id="meter"></i></div>
+    </div>
+    <div class="row">
+      <label class="btn ghost" for="fileIn" style="cursor:pointer">Audiodatei laden …</label>
+      <input type="file" id="fileIn" accept="audio/*" hidden>
+      <span class="muted" style="font-size:14px">z. B. ein Hörbeispiel oder eine frühere Aufnahme (WAV, M4A, MP3)</span>
+    </div>
+    <p class="note" id="recNote" hidden></p>
+  </section>
+
+  <section class="card" id="resCard" hidden>
+    <div class="row" style="justify-content:space-between"><h2>3 · Auswertung</h2>
+      <div class="row"><button class="btn ghost" id="btnPlay" type="button">Ganze Aufnahme anhören</button></div></div>
+    <div class="sum" id="sum"></div>
+    <div class="tl" id="tlWrap"><canvas id="tl" height="300"></canvas></div>
+    <div class="legend"><span style="--c:var(--pitch)">Tonhöhe</span><span style="--c:var(--level)">Lautstärke</span><span style="--c:var(--sil)">Stille</span><span style="--c:var(--sun)">betontes Wort</span><span style="--c:var(--ok)">Pause erwartet und gemacht</span><span style="--c:var(--no)">Pause erwartet, fehlt</span></div>
+    <p class="muted" style="font-size:14px">Tippe in die Zeitleiste, um ab dieser Stelle zu hören.</p>
+    <div class="tabs" id="tabs"></div>
+    <div class="items" id="items"></div>
+    <div class="row">
+      <button class="btn ghost" id="btnJson" type="button">Messwerte speichern (JSON)</button>
+      <button class="btn ghost" id="btnWav" type="button">Aufnahme speichern (WAV)</button>
+      <span class="muted" id="agree" style="font-size:14px"></span>
+    </div>
+  </section>
+
+  <details class="card">
+    <summary>Grenzwerte einstellen (Kalibrierung)</summary>
+    <p class="muted" style="font-size:14px">Ändern Sie die Werte, bis die Auswertung zu Ihrer Einschätzung passt. Die Einstellungen werden auf diesem Gerät gespeichert.</p>
+    <div class="params" id="params"></div>
+    <div class="row"><button class="btn ghost" id="btnReset" type="button">Standardwerte</button></div>
+  </details>
+
+  <section class="card">
+    <h2>So misst das Labor</h2>
+    <p class="muted" style="font-size:15px">Die Aufnahme wird in 10-ms-Schritte zerlegt. Für jeden Schritt werden Lautstärke und Tonhöhe bestimmt (YIN-Verfahren). Silbenkerne sind Lautstärkegipfel; sie werden mit den Silben des Textes abgeglichen, so entstehen ungefähre Wortzeiten. Danach wird jede Markierung geprüft: Pause bei ||, keine Lücke innerhalb einer Sinneinheit, betontes Wort lauter, höher oder länger als seine Nachbarn, Tonhöhenverlauf am Wortende bei ↗ ↘, Silben pro Sekunde je Satz. Sehr lange Stopps (Stockungen) werden getrennt gezählt und nicht als Pausenfehler gewertet. Unsichere Stellen sind gelb markiert und gehören zur Einschätzung der Lehrkraft.</p>
+  </section>
+</div>
+
+<script id="prosody-core">
+/* ---------- Analyse-Kern (ohne Oberfläche, auch in Tests nutzbar) ---------- */
+const ProsodyCore = (()=>{
+  const SR = 16000, HOP = 160, WIN = 640;
+  const DEFAULTS = {minPause:0.18, phraseGap:0.30, stall:1.0, thrOffset:0, emphDb:2.0, emphSt:1.5, emphDur:1.25, intoSt:2.0, rateMin:2.0, rateMax:5.5};
+
+  function resample(x, sr){
+    if(sr === SR) return Float32Array.from(x);
+    const ratio = sr / SR, n = Math.floor(x.length / ratio), out = new Float32Array(n);
+    const k = Math.max(1, Math.round(ratio));
+    for(let i=0;i<n;i++){
+      const c = Math.floor(i*ratio); let s = 0, m = 0;
+      for(let j=c-k+1;j<=c+k-1;j++){ if(j>=0 && j<x.length){ s += x[j]; m++; } }
+      out[i] = m ? s/m : 0;
+    }
+    return out;
+  }
+  function yin(x, start){
+    const W = WIN/2, tauMin = Math.floor(SR/600), tauMax = Math.floor(SR/75);
+    const d = new Float32Array(tauMax+1);
+    for(let tau=1;tau<=tauMax;tau++){
+      let s = 0;
+      for(let j=0;j<W;j++){ const v = x[start+j] - x[start+j+tau]; s += v*v; }
+      d[tau] = s;
+    }
+    let run = 0; const c = new Float32Array(tauMax+1); c[0] = 1;
+    for(let tau=1;tau<=tauMax;tau++){ run += d[tau]; c[tau] = run ? d[tau]*tau/run : 1; }
+    let tau = -1;
+    for(let t=tauMin;t<=tauMax;t++){ if(c[t] < 0.15){ while(t+1<=tauMax && c[t+1] < c[t]) t++; tau = t; break; } }
+    if(tau < 0) return 0;
+    const a = c[tau-1], b = c[tau], cc = c[tau+1] ?? b;
+    const den = a - 2*b + cc; const shift = den ? 0.5*(a-cc)/den : 0;
+    return SR / (tau + Math.max(-1, Math.min(1, shift)));
+  }
+  function analyzeSignal(x){
+    const n = Math.max(0, Math.floor((x.length - WIN - SR/75) / HOP));
+    const db = new Float32Array(n), f0 = new Float32Array(n);
+    for(let i=0;i<n;i++){
+      const s = i*HOP; let e = 0;
+      for(let j=0;j<WIN;j++){ const v = x[s+j]; e += v*v; }
+      db[i] = 10*Math.log10(e/WIN + 1e-10);
+    }
+    const dbs = smooth(db, 2);
+    const sorted = Array.from(dbs).sort((a,b)=>a-b);
+    const pct = p => sorted.length ? sorted[Math.min(sorted.length-1, Math.floor(p*sorted.length))] : -100;
+    const floor = pct(0.10), peak = pct(0.97);
+    for(let i=0;i<n;i++){ f0[i] = dbs[i] > floor + 6 ? yin(x, i*HOP) : 0; }
+    // remove isolated pitch jumps (octave errors)
+    for(let i=1;i<n-1;i++){ if(f0[i] && f0[i-1] && f0[i+1]){ const m = (f0[i-1]+f0[i+1])/2; if(Math.abs(12*Math.log2(f0[i]/m)) > 7) f0[i] = m; } }
+    return {n, db, dbs, f0, floor, peak};
+  }
+  function smooth(a, r){ const o = new Float32Array(a.length); for(let i=0;i<a.length;i++){ let s=0,m=0; for(let j=i-r;j<=i+r;j++){ if(j>=0&&j<a.length){ s+=a[j]; m++; } } o[i]=s/m; } return o; }
+  const st = f => 12*Math.log2(f/100);
+
+  function segment(sig, P){
+    const {n, dbs, f0, floor, peak} = sig;
+    const thr = floor + Math.max(8, 0.30*(peak-floor)) + P.thrOffset;
+    const sp = new Uint8Array(n); for(let i=0;i<n;i++) sp[i] = dbs[i] > thr ? 1 : 0;
+    fillRuns(sp, 0, 6, 1); fillRuns(sp, 1, 5, 0);
+    let first = sp.indexOf(1), last = sp.lastIndexOf(1);
+    const sil = [];
+    if(first >= 0){
+      let i = first;
+      while(i <= last){ if(!sp[i]){ let j = i; while(j<=last && !sp[j]) j++; sil.push({a:i, b:j, dur:(j-i)*HOP/SR}); i = j; } else i++; }
+    }
+    // syllable nuclei: intensity peaks with a dip of >= 1.5 dB between them, voiced nearby
+    const cand = [];
+    for(let i=2;i<n-2;i++){ if(sp[i] && dbs[i]>=dbs[i-1] && dbs[i]>=dbs[i+1] && dbs[i]>=dbs[i-2] && dbs[i]>=dbs[i+2]) cand.push(i); }
+    const nuc = [];
+    for(const c of cand){
+      let voiced = false; for(let j=Math.max(0,c-4);j<=Math.min(n-1,c+4);j++) if(f0[j]) voiced = true;
+      if(!voiced) continue;
+      if(!nuc.length){ nuc.push(c); continue; }
+      const k = nuc[nuc.length-1]; let dip = Infinity, gap = false;
+      for(let j=k;j<=c;j++){ dip = Math.min(dip, dbs[j]); if(!sp[j]) gap = true; }
+      if((gap || Math.min(dbs[k], dbs[c]) - dip >= 1.5) && c - k >= 8) nuc.push(c);
+      else if(dbs[c] > dbs[k]) nuc[nuc.length-1] = c;
+    }
+    return {thr, sp, first, last, sil, nuc};
+  }
+  function fillRuns(a, val, maxLen, to){
+    let i = 0; while(i < a.length){ if(a[i]===val){ let j=i; while(j<a.length && a[j]===val) j++; if(j-i <= maxLen && i>0 && j<a.length) for(let k=i;k<j;k++) a[k]=to; i=j; } else i++; }
+  }
+  function syllables(word){
+    const w = word.toLowerCase().replace(/[^a-zäöüß]/g,"").replace(/(ie|ei|ai|au|eu|äu|ee|aa|oo)/g,"a");
+    return Math.max(1, (w.match(/[aeiouäöüy]+/g) || []).length);
+  }
+  /* align text syllables to detected nuclei (edit-distance DP with position prior) */
+  function align(words, seg, P){
+    const S = []; words.forEach((w,i)=>{ const k = syllables(w.text); for(let s=0;s<k;s++) S.push({w:i, first:s===0, last:s===k-1}); });
+    const N = seg.nuc, K = S.length, M = N.length;
+    if(!M) return {S, map:new Array(K).fill(-1)};
+    const gapBefore = N.map((c,m)=>{ if(!m) return 0; let g = 0; for(const s of seg.sil){ if(s.a >= N[m-1] && s.b <= c) g = Math.max(g, s.dur); } return g; });
+    const INS = 0.7, DEL = 0.6;
+    const D = Array.from({length:K+1}, ()=>new Float32Array(M+1).fill(Infinity)), B = Array.from({length:K+1}, ()=>new Uint8Array(M+1));
+    D[0][0] = 0;
+    for(let k=0;k<=K;k++) for(let m=0;m<=M;m++){
+      if(k===0 && m===0) continue;
+      let best = Infinity, from = 0;
+      if(k>0 && m>0){
+        const sy = S[k-1]; const prevW = k>1 ? words[S[k-2].w] : null;
+        const expectBreak = sy.first && prevW && prevW.pause >= 0.5;
+        const g = gapBefore[m-1];
+        let c = 1.6*Math.abs((k-1)/Math.max(1,K-1) - (m-1)/Math.max(1,M-1));
+        if(expectBreak && g < P.minPause) c += 0.25;
+        if(!sy.first && g >= P.minPause) c += 0.35;
+        const v = D[k-1][m-1] + c; if(v < best){ best = v; from = 1; }
+      }
+      if(k>0){ const v = D[k-1][m] + DEL; if(v < best){ best = v; from = 2; } }
+      if(m>0){ const v = D[k][m-1] + INS; if(v < best){ best = v; from = 3; } }
+      D[k][m] = best; B[k][m] = from;
+    }
+    const map = new Array(K).fill(-1); let k = K, m = M;
+    while(k>0 || m>0){ const f = B[k][m]; if(f===1){ map[k-1] = m-1; k--; m--; } else if(f===2) k--; else m--; }
+    // fill unmatched syllables by interpolation between neighbours
+    const t = map.map(v=>v>=0 ? N[v] : null);
+    for(let i=0;i<K;i++) if(t[i]===null){
+      let a = i-1; while(a>=0 && t[a]===null) a--; let b = i+1; while(b<K && t[b]===null) b++;
+      const ta = a>=0 ? t[a] : seg.first, tb = b<K ? t[b] : seg.last;
+      const ia = a>=0 ? a : -1, ib = b<K ? b : K;
+      t[i] = Math.round(ta + (tb-ta)*(i-ia)/(ib-ia));
+    }
+    return {S, map, t};
+  }
+  function wordTimes(words, al, seg){
+    const W = words.map(()=>({first:null, last:null, syl:0, matched:0}));
+    al.S.forEach((s,i)=>{ const w = W[s.w]; if(w.first===null) w.first = al.t[i]; w.last = al.t[i]; w.syl++; if(al.map[i]>=0) w.matched++; });
+    return W.map((w,i)=>{
+      const start = Math.max(0, w.first - 8), next = W[i+1] ? W[i+1].first - 4 : seg.last + 2;
+      let end = w.last + 12; for(const s of seg.sil){ if(s.a > w.last && s.a < end){ end = s.a; break; } }
+      end = Math.min(end, Math.max(next, w.last+3));
+      return {start, end, firstNuc:w.first, lastNuc:w.last, syl:w.syl, sure: w.matched/w.syl};
+    });
+  }
+  const sec = f => f*HOP/SR;
+  function maxSilBetween(seg, a, b){ let g = 0; for(const s of seg.sil){ const lo = Math.max(s.a,a), hi = Math.min(s.b,b); if(hi>lo) g = Math.max(g, (hi-lo)*HOP/SR); } return g; }
+  function feat(sig, a, b){
+    let dbMax = -200, stMax = -100, voiced = 0;
+    for(let i=Math.max(0,a);i<Math.min(sig.n,b);i++){ dbMax = Math.max(dbMax, sig.dbs[i]); if(sig.f0[i]){ stMax = Math.max(stMax, st(sig.f0[i])); voiced++; } }
+    return {dbMax, stMax: voiced ? stMax : null};
+  }
+  function evaluate(words, sig, seg, WT, P){
+    const items = [];
+    const add = (comp, i, label, status, value) => items.push({comp, word:i, label, status, value});
+    const N = words.length;
+    // pauses and stalls
+    const stalls = [];
+    for(let i=0;i<N-1;i++){
+      const g = maxSilBetween(seg, WT[i].lastNuc, WT[i+1].firstNuc);
+      words[i]._gap = g;
+      if(g >= P.stall && !(words[i].pause>0)) stalls.push({word:i+1, dur:g});
+      if(words[i].pause > 0) add("pau", i, `Pause nach „${words[i].text}“`, g >= P.minPause ? "ok" : "no", `${g.toFixed(2)} s`);
+    }
+    // phrasing: no gap inside a sense unit
+    const units = {}; words.forEach((w,i)=>{ (units[w.unit] = units[w.unit]||[]).push(i); });
+    for(const u of Object.values(units)){
+      if(u.length < 2) continue;
+      let worst = 0, stalled = false;
+      for(let k=0;k<u.length-1;k++){ const g = words[u[k]]._gap || 0; if(g >= P.stall) stalled = true; else worst = Math.max(worst, g); }
+      const txt = u.map(i=>words[i].text).join(" ");
+      add("phr", u[0], `„${txt}“ zusammenhängend`, stalled ? "skip" : worst >= P.phraseGap ? "no" : "ok", stalled ? "Stockung – nicht gewertet" : worst ? `längste Lücke ${worst.toFixed(2)} s` : "ohne Lücke");
+    }
+    // emphasis: louder, higher or longer than neighbours in the same sentence
+    const sentOf = []; let sId = 0; words.forEach((w,i)=>{ sentOf[i] = sId; if(w.pause >= 0.5) sId++; });
+    words.forEach((w,i)=>{
+      if(!w.em) return;
+      const me = feat(sig, WT[i].start, WT[i].end), myDur = sec(WT[i].end - WT[i].start)/WT[i].syl;
+      const nb = []; for(let d=1; d<=4 && nb.length<4; d++){ for(const j of [i-d, i+d]){ if(j>=0 && j<N && sentOf[j]===sentOf[i] && !words[j].em && nb.length<4) nb.push(j); } }
+      if(!nb.length || WT[i].sure < 0.5){ add("emph", i, `„${w.text}“ hervorgehoben`, "unsure", "zu wenig Vergleich"); return; }
+      const f = nb.map(j=>({...feat(sig, WT[j].start, WT[j].end), dur: sec(WT[j].end - WT[j].start)/WT[j].syl}));
+      const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+      const dDb = me.dbMax - mean(f.map(o=>o.dbMax));
+      const sts = f.map(o=>o.stMax).filter(v=>v!==null); const dSt = me.stMax!==null && sts.length ? me.stMax - mean(sts) : null;
+      const rDur = myDur / mean(f.map(o=>o.dur));
+      const pts = (dDb >= P.emphDb) + (dSt!==null && dSt >= P.emphSt) + (rDur >= P.emphDur);
+      add("emph", i, `„${w.text}“ hervorgehoben`, pts >= 1 ? "ok" : "no", `${dDb>=0?"+":""}${dDb.toFixed(1)} dB · ${dSt===null?"–":(dSt>=0?"+":"")+dSt.toFixed(1)+" HT"} · Dauer ×${rDur.toFixed(2)}`);
+    });
+    // intonation at the end of the marked word
+    words.forEach((w,i)=>{
+      if(!w.tone) return;
+      const a = Math.max(WT[i].start, WT[i].lastNuc - 10), b = Math.min(sig.n, WT[i].lastNuc + 30, WT[i+1] ? WT[i+1].start : sig.n);
+      const pts = []; for(let k=(w.tone==="updown"?WT[i].start:a); k<b; k++) if(sig.f0[k]) pts.push([k, st(sig.f0[k])]);
+      const name = {up:"steigend", down:"fallend", updown:"steigend-fallend"}[w.tone];
+      if(pts.length < 5){ add("into", i, `„${w.text}“ ${name}`, "unsure", "zu wenig Tonhöhe gemessen"); return; }
+      let status, val;
+      if(w.tone==="updown"){
+        const vs = pts.map(p=>p[1]); const mx = Math.max(...vs), s0 = mean3(vs.slice(0,3)), s1 = mean3(vs.slice(-3));
+        const ok = mx - s0 >= P.intoSt*0.75 && mx - s1 >= P.intoSt*0.75;
+        status = ok ? "ok" : "no"; val = `hoch +${(mx-s0).toFixed(1)} HT, runter −${(mx-s1).toFixed(1)} HT`;
+      } else {
+        const delta = slope(pts) * (pts[pts.length-1][0] - pts[0][0]);
+        status = w.tone==="up" ? (delta >= P.intoSt ? "ok" : "no") : (delta <= -P.intoSt ? "ok" : "no");
+        val = `${delta>=0?"+":""}${delta.toFixed(1)} Halbtöne`;
+      }
+      add("into", i, `„${w.text}“ ${name}`, status, val);
+    });
+    // tempo per sentence (syllables per second of speaking time)
+    let s0 = 0; let sn = 1;
+    for(let i=0;i<N;i++){
+      if(words[i].pause >= 0.5 || i===N-1){
+        const a = WT[s0].firstNuc, b = WT[i].lastNuc + 6; let silT = 0; for(const s of seg.sil){ const lo=Math.max(s.a,a), hi=Math.min(s.b,b); if(hi>lo && s.dur>=P.minPause) silT += (hi-lo)*HOP/SR; }
+        let syl = 0; for(let k=s0;k<=i;k++) syl += WT[k].syl;
+        const T = Math.max(0.2, sec(b-a) - silT), rate = syl / T;
+        const head = words.slice(s0, Math.min(i+1, s0+3)).map(w=>w.text).join(" ");
+        add("tempo", s0, `Satz ${sn} („${head} …“)`, rate < P.rateMin || rate > P.rateMax ? "no" : "ok", `${rate.toFixed(1)} Silben/s`);
+        s0 = i+1; sn++;
+      }
+    }
+    return {items, stalls};
+  }
+  const mean3 = a => a.reduce((x,y)=>x+y,0)/a.length;
+  function slope(p){ const n=p.length; let sx=0,sy=0,sxx=0,sxy=0; for(const [x,y] of p){ sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; } const d = n*sxx - sx*sx; return d ? (n*sxy - sx*sy)/d : 0; }
+
+  function run(samples, sr, words, P){
+    P = Object.assign({}, DEFAULTS, P||{});
+    const x = resample(samples, sr);
+    const sig = analyzeSignal(x);
+    const seg = segment(sig, P);
+    if(seg.first < 0 || seg.nuc.length < 2) return {error:"Keine Sprache erkannt. Ist das Mikrofon frei und laut genug?", sig, seg, x};
+    const al = align(words, seg, P);
+    const WT = wordTimes(words, al, seg);
+    const ev = evaluate(words, sig, seg, WT, P);
+    const dur = sec(seg.last - seg.first);
+    const sylTotal = WT.reduce((s,w)=>s+w.syl,0);
+    return {x, sig, seg, al, WT, ...ev, dur, wpm: words.length / (dur/60), sylTotal, nucCount: seg.nuc.length, P};
+  }
+  return {run, DEFAULTS, SR, HOP, syllables};
+})();
+</script>
+
+<script>
+"use strict";
+const TEXTS = [{"level": 1, "title": "Das Pferderennen", "paras": ["Lisa **liebte** Pferde, | seit sie denken **konnte**↘. || **Nichts** liebte sie mehr, | als auf ihren Rücken zu sitzen und umher zu **reiten**↘. ||", "**Eines Tages** bekam sie ein **Angebot**↘. || Sie **durfte** mit ihrem Lieblingspferd **Kasimir** an einem **spannenden** Pferderennen teilnehmen↘. || Lisa überlegte nicht lange und sagte **sofort** zu↘. || Am Tag des Pferderennens war ihr allerdings **mulmig**↘. || Um sie herum sah sie die **sportlichen Teilnehmer** und ihre **Rennpferde**↘. || **Langsam** bekam Lisa es mit der **Angst** zu tun↘. || Sie wusste, | dass sie **nie im Leben** das Pferderennen gewinnen **würde**↘. ||", "**Geknickt** ging sie zu **Kasimir** und wollte schon **heimkehren**↘. || Doch das Pferd **spürte** ihren Schmerz | und **stupste** sie **vorsichtig** mit der Nase an↘. ||", "⇧„**Ach Kasimir**↘, | wenn **du** an mich glaubst, | dann können wir **gewinnen**↘!“, | sprach Lisa überzeugt zu ihrem Liebling. ||", "Als der **Startschuss** fiel, | lief **Kasimir** mit Lisa am Rücken so **schnell** er konnte in Richtung **Ziel**↘. || Und **tatsächlich**↗↘. || Lisa und **Kasimir** konnten schließlich die restlichen Teilnehmer **hinter sich lassen** | und das **Rennen** gewinnen↘. ||"]}, {"level": 1, "title": "Die Fee in der Zauberwelt", "paras": ["Eine **Fee** steht im **Dunkeln**↘. || **Plötzlich** springt eine **Katze** aus einer Ecke, | bleibt **stehen** und fragt: | ⇧„**Wer** bist du↘?“ ||", "⇧„Ich bin eine **Fee**↘“, | erwidert sie. ||", "Die Katze **lacht**↘. ||", "⇧„Warum **lacht** ihr↘?“, | fragt die Fee. ||", "⇩„**Jedes** Kind weiß, | dass es **keine Feen** gibt↘.“ ||", "**Plötzlich** hören beide ein leises Jammern↘. || Ein kleiner **Junge** steht hinter der Fee und **weint**: | ⇧„Kannst du mir **helfen**, | liebe Fee↗?“, | fragt er. ||", "⇩„Aber **natürlich**↘“, | erwidert die Fee. || ⇩„Ich habe mich **verlaufen**↘.“ ||", "Die Fee greift nach ihrem Zauberstab und schwingt damit **herum**↘. || Der kleine Junge löst sich plötzlich in **Luft auf**↘. || Die **Katze** fragt ganz erschreckt: |", "⇧„Was hast du mit dem **Jungen** gemacht↗?“ ||", "⇩„**Keine Sorge**↘“, | erwidert die Fee. || ⇩„Der Junge ist jetzt bei seinen **Eltern**↘.“ ||", "⇧„Kann das denn **möglich** sein↗? || Bin ich in einer **Zauberwelt**↗?“ ||", "Die Fee **lacht** und sagt: | ⇧„Du sprichst mit **einer Fee** und fragst **so** etwas↗? || Du bist einfach **zauberhaft**↗↘!“ ||"]}, {"level": 1, "title": "Das Geheimnis auf der Baustelle", "paras": ["⇧„**Wow**↗↘! || Schaut euch diesen **riesigen Kran** an↘!“, | rief Fred begeistert. || Gemeinsam mit seiner Freundin Rieke stand er vor einer großen **Baustelle**↘. || Dort sollte eine neue **Schule** entstehen↘. || Überall waren Bauarbeiter beschäftigt, Maschinen brummten und ein Bagger hob eine tiefe **Grube** aus↘. ||", "⇧„**Warum** braucht man eigentlich so ein **riesiges Loch**↘?“, | fragte Rieke neugierig. ||", "Ein Bauarbeiter, der gerade am Bauzaun vorbeikam, | hörte ihre Frage↘. || ⇧„**Gute Frage**↗↘!“, | antwortete er freundlich. || ⇧„Wir bauen zuerst das **Fundament**↘. || Das ist die **Grundlage** eines Gebäudes und sorgt dafür, | dass es sicher und **stabil** steht↘.“ ||", "**Plötzlich** ertönte ein lauter **Warnruf**↘. || ⇧„**Achtung**↗↘! || Alle **zurücktreten**↘!“, | rief ein Arbeiter. || Hoch oben am Kran schwebte eine gewaltige **Betonplatte** durch die **Luft**↘. ||", "⇩„**Oh nein**↗↘! || Hoffentlich fällt die **nicht herunter**↘!“, | flüsterte Fred erschrocken. ||", "Der Bauarbeiter lächelte beruhigend↘. || ⇩„**Keine Sorge**↘! || Unsere Kranführerin ist sehr gut **ausgebildet**↘.“ || **Vorsichtig** senkte die Kranführerin die **schwere Platte** auf den **Boden**↘. ||", "⇧„**Unglaublich**↗↘! || Wie kann dieser Kran so **schwere Dinge heben**↗?“, | staunte Rieke. ||", "⇩„Ein Kran besitzt **starke Seile**, einen **Motor** und ein **Gegengewicht**↘. || Das sorgt dafür, | dass der Kran beim Heben schwerer Lasten im **Gleichgewicht** bleibt↘“, | erklärte der Bauarbeiter. ||", "Fred blickte **beeindruckt** nach oben↘. || ⇧„Und **warum** tragt ihr eigentlich alle diese **gelben Helme**↘?“ ||", "⇩„Die schützen unsere Köpfe vor **herabfallenden Gegenständen**↘. || Auf Baustellen ist **Sicherheit** besonders **wichtig**↗↘!“, | antwortete der Mann. ||", "**Plötzlich** klingelte sein **Funkgerät**↘. || ⇧„Ich muss zurück an die **Arbeit**↘!“, | rief er und winkte zum Abschied. ||", "Rieke grinste↘. || ⇧„**Weißt du was, Fred**↗? || Ich glaube, ich möchte später einmal **Kranführerin**↗ werden↘!“ ||", "Fred lachte↘. || ⇧„Und **ich**↗ baue dann die **Häuser**, | für die **du** die schweren Teile **hebst**↘!“ ||"]}, {"level": 2, "title": "Das Geheimnis des perfekten Freistoßes", "paras": ["⇧„**Tor**↗↘! || **Tor**↗↘! || **Toooor**↗↘!“, | jubelte Ben und riss die Arme in die **Luft**↘. || Gerade hatte er beim Training einen wunderschönen **Freistoß** geschossen↘. || Der Ball war in einem hohen Bogen über die Mauer geflogen und direkt im **Tor** gelandet↘. ||", "⇧„Wie hast du das denn **gemacht**↘?“, | fragte seine Freundin Aylin erstaunt. || Ben grinste↘. || ⇧„Ich habe den Ball so geschossen, | dass er sich in der Luft **dreht**↗↘!“ ||", "Aylin staunte↘. || ⇧„Kann der Ball dadurch wirklich die Richtung **ändern**↗?“ ||", "Trainer Lukas hatte das Gespräch **gehört**↘. || ⇧„**Ganz genau**↗↘!“, | erklärte er begeistert. || ⇩„Wenn du den Ball seitlich mit dem Fuß triffst, | beginnt er sich zu **drehen**↘. || Durch die Drehung entstehen unterschiedliche Luftströmungen rund um den **Ball**↘. || Dadurch kann er eine **Kurve** fliegen↘. || Das nennt man den **Magnus-Effekt**↘.“ ||", "Aylin machte große **Augen**↘. || ⇧„Das ist ja fast wie **Zauberei**↗↘!“ || Lukas lachte↘. || ⇧„Es ist **Physik**↗↘! || Und jetzt bist **du**↗ **dran**↘!“ ||", "Aylin legte den Ball vorsichtig auf den **Rasen**↘. || Vor ihr standen drei große Trainingsfiguren, | die eine **Mauer** bildeten↘. || Sie atmete tief ein, | nahm Anlauf und **schoss**↘. || **Wusch**↗↘! || Der Ball flog hoch in die Luft, | drehte sich und sauste auf das **Tor** zu↘. ||", "⇧„Der geht **rein**↗↘!“, | rief Ben aufgeregt. || Doch plötzlich klatschte der Ball gegen den **Pfosten**↘. || **KLONK**↗↘! ||", "⇩„**Ooooh**↗↘, wie **knapp**↘!“, | stöhnte Aylin enttäuscht. ||", "⇧„**Noch einmal**↗↘! || **Du** schaffst das↘!“, | rief Trainer Lukas. ||", "Aylin konzentrierte sich, | lief los und traf den Ball seitlich mit ihrem **Fuß**↘. || Der Ball flog über die Mauer, | machte eine Kurve und landete mitten im **Tor**↗↘! ||", "⇧„**JAAAA**↗↘!“, | schrien alle gleichzeitig. || Aylin sprang vor Freude in die **Luft**↘. || ⇧„Jetzt weiß ich, | warum sogar die Profis so viel **üben**↘!“, | rief sie lachend. || ⇧„Ein perfekter Freistoß braucht **Technik**, **Übung** und ein bisschen **Physik**↗↘!“ ||"]}, {"level": 2, "title": "Das Rennen im Regen", "paras": ["Amir sitzt in seinem blauen **Rennauto** und wartet auf das **Startsignal**↘. || Neben ihm steht ein **rotes Auto**↘. || Darin sitzt **Leon**, | der das letzte Rennen gewonnen hat↘. ||", "Amir atmet tief durch und legt beide Hände ans **Lenkrad**↘. || Das Startlicht geht **aus**↘. || Die Autos fahren **los**↘. ||", "Nach zwei Runden liegt **Amir** auf dem zweiten Platz↘. || Leon ist direkt vor **ihm**↘. || Auf der langen Geraden kommt Amir immer **näher**↘. ||", "**Plötzlich** klopfen dicke Regentropfen auf die **Windschutzscheibe**↘. || Vor der nächsten Kurve glänzt die **Strecke**↘. || „Jetzt wäre meine **Chance**↘“, | denkt Amir. || Doch dann sieht er eine **Pfütze** am Rand der Kurve | und bremst früher als **sonst**↘. ||", "Leons rotes Auto rutscht in der Kurve ein Stück zur **Seite**↘. || Leon bekommt es wieder unter Kontrolle, | verliert dabei aber viel **Zeit**↘. || Als die Strecke wieder gerade ist, | fährt Amir an ihm **vorbei**↘. ||", "Wenig später fährt Amir als **Erster** über die **Ziellinie**↘. ||", "Nach dem Rennen läuft er zu **Leon**↘. || ⇧„Alles in Ordnung↗?“, | fragt er. || Leon nickt und **grinst**↘. || ⇧„**Ja**↘. || Beim nächsten Rennen mache ich es dir aber **nicht so leicht**↗↘!“ ||"]}, {"level": 2, "title": "Ein aufregender Tag im Zoo", "paras": ["⇧„**Schaut mal**↗↘! || Da vorne sind die **Löwen**↘!“, | rief Elias begeistert und rannte zum großen **Gehege**↘. || Seine Freundin Leyla folgte ihm aufgeregt↘. || Gemeinsam mit ihrer Klasse besuchten sie heute den **Zoo**↘. ||", "Doch als sie am Gehege ankamen, | war von den Löwen keine Spur zu **sehen**↘. || ⇧„Wo sind denn alle **hin**↘?“, | fragte Leyla enttäuscht. ||", "**Plötzlich** raschelte es hinter einem großen **Felsen**↘. || **ROOOAAR**↗↘! || Ein gewaltiges **Brüllen** ertönte↘. || ⇧„**Hilfe**↗↘! || Was war das denn↗?“, | schrie Elias erschrocken und machte einen Satz **zurück**↘. ||", "⇩„**Keine Angst**↘!“, | sagte die Tierpflegerin lächelnd, | die gerade vorbeikam↘. || ⇩„Das war unser Löwenmännchen **Simba**↘. || Wusstet ihr, | dass man das Brüllen eines Löwen manchmal noch aus acht Kilometern Entfernung hören **kann**↗?“ || ⇧„**Acht Kilometer**↗? || Das ist ja **unglaublich**↗↘!“, | staunte Leyla. || Die Tierpflegerin nickte↘. || ⇩„Mit ihrem lauten Brüllen zeigen Löwen anderen Tieren, | wo ihr **Revier** ist↘.“ ||", "In diesem Moment erschien **Simba** hinter dem **Felsen**↘. || **Langsam** schritt er durch das **Gehege** und schüttelte seine prächtige **Mähne**↘. || ⇩„**Wow**↗↘! || Der sieht ja richtig **mächtig** aus↘!“, | flüsterte Elias. ||", "Wenig später erreichten die Kinder das Gehege der **Erdmännchen**↘. || ⇧„**Oh, wie süß**↗↘!“, | quietschte Leyla. || Ein kleines Erdmännchen stand aufrecht auf einem **Hügel** und schaute aufmerksam **umher**↘. ||", "⇧„Warum steht das denn die ganze Zeit so **da**↘?“, | fragte Elias neugierig. || ⇩„Das ist der **Wächter**↘“, | erklärte ihre Lehrerin. || ⇩„Erdmännchen leben in **Gruppen**↘. || Während einige nach Futter suchen, | passt ein anderes **auf**↘. || Wenn Gefahr droht, | stößt es einen **Warnruf** aus↘.“ ||", "Plötzlich ertönte ein schrilles **Piep**↗↘! || **Piep**↗↘! | und alle Erdmännchen verschwanden blitzschnell in ihren **Höhlen**↘. ||", "⇧„**Wahnsinn**↗↘! || Das ging aber **schnell**↘!“, | rief Leyla. ||", "Am Ende des Tages saßen die Kinder erschöpft auf einer **Bank**↘. || ⇧„Welches Tier fandest du am **besten**↘?“, | fragte Leyla. || Elias überlegte **kurz**↘. || ⇧„Ganz klar die **Löwen**↘! || Aber die Erdmännchen waren auch ziemlich **schlau**↗↘!“ ||", "Da musste Leyla **lachen**↘. || ⇧„**Weißt du was**↗? || Ich glaube, wir haben heute mehr gelernt als an einem ganzen **Schultag**↗↘!“ || Elias grinste↘. || ⇧„Dann sollten wir morgen direkt **wiederkommen**↗↘!“ ||"]}, {"level": 3, "title": "Spuren im Schnee", "paras": ["Als Frau Albers am **Freitag** ins Krankenhaus musste, | klingelte sie bei **Lotte**↘. || ⇩„Könntest du ein paar Tage auf Bruno **aufpassen**↗?“, | fragte sie. || Bruno war ein **alter**, zotteliger Hund mit grauer **Schnauze**↘. || Lotte nickte **sofort**↘. || Sie hatte sich schon immer einen **Hund** gewünscht↘. ||", "**Am Samstagmorgen** lag dicker Schnee auf den **Dächern**↘. || Lotte zog ihre **Stiefel** an, | nahm die **Leine** und holte Bruno **ab**↘. || Die Luft war so **kalt**, | dass ihr Atem kleine weiße **Wolken** bildete↘. || Gemeinsam stapften sie zum **Stadtpark**↘. || Bruno schnupperte an jedem **Busch** | und wedelte mit dem **Schwanz**↘. || Lotte fühlte sich **groß** und **wichtig**↘. ||", "Am **Teich** wollte sie ihm einen Stock **werfen**↘. || Dafür machte sie die Leine los, | nur für einen **Augenblick**↘. || Doch da flitzte ein **Eichhörnchen** über den **Weg**↘. || Bruno bellte **laut** und rannte hinterher, | quer über die **Wiese** und zwischen den **Bäumen** hindurch↘. || ⇧„**Bruno**↗↘! || Komm **zurück**↗↘!“, | rief Lotte. || Aber der Hund war wie vom Erdboden **verschluckt**↘. ||", "Lotte rutschte das Herz in die **Hose**↘. || Was sollte sie nur Frau Albers **sagen**↘? || Mit zitternden Händen suchte sie hinter jeder **Hecke**↘. || Sie lief bis zum **Spielplatz** | und wieder **zurück**↘. || Niemand hatte einen Hund **gesehen**↘. || Sie rief und pfiff, | bis ihre Stimme **heiser** war↘. || **Langsam** wurde es **dunkel**, | und es fing wieder an zu **schneien**↘. ||", "Da entdeckte sie im frischen Schnee kleine runde **Abdrücke**↘. || ⇩„**Pfotenspuren**↗↘!“, | flüsterte sie. || Die Spuren führten am Ufer entlang bis zum alten **Bootshaus**↘. || Das Herz klopfte ihr bis zum **Hals**↘. || Sie hielt den Atem an | und öffnete die knarrende **Tür**↘. || Durch ein Loch im Dach fiel ein wenig **Licht**↘. || In der Ecke lag Bruno zusammengerollt auf einem Haufen alter **Decken**↘. || Er hob den **Kopf** | und klopfte mit dem Schwanz auf den **Boden**, | als wäre nichts geschehen↘. ||", "Lotte fiel ein Stein vom **Herzen**↘. || Sie kniete sich hin und drückte ihr Gesicht in sein nasses **Fell**↘. || Dann machte sie die Leine wieder **fest**, | diesmal mit einem doppelten **Knoten**↘. ||", "Zu Hause erzählte sie ihrer **Mutter** alles↘. || ⇩„Ich habe einen **Fehler gemacht**↘“, | gab sie leise zu. || Ihre Mutter strich ihr über den **Kopf**↘. || ⇩„Du hast aber auch nicht **aufgegeben**↘“, | sagte sie. || ⇩„Und du hast genau **hingeschaut**↘.“ ||", "**Am Dienstag** kam Frau Albers nach **Hause**↘. || Lotte brachte ihr **Bruno** zurück | und erzählte ehrlich von ihrem **Abenteuer**↘. || Frau Albers **lachte**↘. || ⇩„Der alte **Gauner**↗↘! || Das Bootshaus ist sein **Lieblingsversteck**↘. || Dort hat mein Mann früher oft mit ihm **gesessen**↘.“ || Dann fragte sie: ⇩„Möchtest du Bruno ab jetzt jeden Samstag **ausführen**↗?“ ||", "Lotte **strahlte**↘. || Diesmal würde sie die Leine gut **festhalten**↘."]}, {"level": 3, "title": "Gefahr auf dem Eis", "paras": ["An einem **frostigen Winternachmittag** beschlossen die Brüder **Lukas** und **Ben**, | mit ihren Schlittschuhen zum gefrorenen See am **Waldrand** zu gehen↘. || Dort traf sich im Winter fast das ganze **Dorf**↘. ||", "Bevor die beiden aufbrachen, | warnte die Mutter sie **eindringlich**: ⇧„Geht nur aufs **Eis**, | wenn es wirklich fest gefroren **ist**↗↘! || Bleibt von dünnen **Stellen** fern↘! || Und wenn das **Eis** kracht, | müsst ihr sofort **herunter**↗↘!“ ||", "Am See war schon reges **Treiben**↘. || In der Mitte des Eises vergnügten sich einige Männer beim **Eisstockschießen**↘. || Viele Jungen jagten mit Hockeyschlägern dem **Puck** hinterher↘. || Lukas und Ben hatten großen Spaß beim **Schlittschuhlaufen** | und begannen, sich gegenseitig zu **fangen**↘. || Ben war der **Schnellere** | und lief auf die Stelle zu, | wo ein kleiner Bach in den See **mündete**↘. || Dort war das Eis durch die Strömung **dünner** und **unsicher**↘. ||", "**Plötzlich** rief eine laute Stimme: ⇧„**Halt**↗↘! || Bleib **stehen**, Junge↗↘!“ || Doch Ben hörte **nichts** und sauste **weiter**↘. || Da – ein lautes **Krachen**↗↘! || Das Eis gab **nach**, | und der Junge verschwand im **Wasser**↘. ||", "Lukas, der hinterherfuhr, | schrie **entsetzt**: ⇧„**Hilfe**↗↘! || **Hilfe**↗↘! || Mein Bruder ist **eingebrochen**↗↘!“ ||", "Zwei Männer, | die den Vorfall beobachtet hatten, | eilten zur **Unglücksstelle**↘. || Einer legte sich auf den **Bauch** | und rutschte langsam **näher**↘. || ⇩„Hab keine **Angst**↘“, | sagte er ruhig. || ⇩„Bleib ganz **still**, | ich hole dich **raus**↘!“ ||", "Doch Ben hörte in seiner **Panik** nicht **zu**↘. || Immer wieder versuchte er, sich am Eis **hochzuziehen**, | aber jedes Mal brach ein Stück **ab**↘. || **Jetzt** war der Helfer dicht am **Loch**↘. || Er streckte seinen **Arm** aus und rief: ⇧„Fass meine **Hand** und halte dich **fest**↗↘!“ || Mit der freien Hand griff er nach **Bens Arm**↘. ||", "Der zweite Mann legte sich hinter den ersten auf das **Eis** | und packte ihn an den **Beinen**↘. || ⇧„So, **jetzt** ziehen wir dich **raus**↗↘!“ || **Langsam**, Stück für Stück, zogen sie den Jungen aus dem Eisloch auf die **sichere Fläche**↘. || Beide keuchten vor **Anstrengung**↘. || **Endlich** hatten sie ihn von der gefährlichen **Stelle** weggebracht↘. ||", "Ben zitterte am ganzen **Körper**↘. || Seine Lippen waren **blau**↘. || Die Männer halfen ihm **auf**, | wickelten ihn in eine **Decke** | und trugen ihn zum **Auto**↘. || Lukas durfte **mitfahren**↘. || ⇩„Wir bringen dich zuerst ins **Krankenhaus** | und rufen dann deine **Eltern** an↘“, | sagte der Helfer. || Lukas gab ihm Adresse und **Telefonnummer**↘. || **Bald darauf** waren sie **angekommen**↘. || Der Arzt untersuchte den Jungen und sagte: ⇩„Du hast großes **Glück** gehabt, Ben↘. || Du bist nur leicht **unterkühlt**↘. || Wir behalten dich zur Beobachtung bis **morgen** hier↘.“ ||", "**Kurz darauf** kam die **Mutter** im Krankenhaus an↘. || Mit Tränen in den **Augen** schloss sie ihren Sohn in die **Arme**↘. || ⇩„Ich bin so **froh**, | dass dir nichts Schlimmeres passiert **ist**↘“, | sagte sie. || Dann dankte sie den beiden Männern: ⇩„Sie haben meinem Kind das **Leben gerettet**↘ – ich danke Ihnen von **Herzen**↗↘!“ ||", "Die Retter winkten verlegen **ab**↘. || ⇩„Lassen Sie nur↘ – | wir freuen uns, | dass der Junge **lebt**↘. || Das ist der schönste **Dank** für uns↘.“ ||"]}, {"level": 3, "title": "Ein Sturz mit Folgen", "paras": ["So hatte sich Phillip seinen **Tag** nicht vorgestellt |: Statt im Skaterpark neue Tricks zu üben, | sitzt er jetzt mit seiner Mutter in der **Notaufnahme**↘. || Beim **Heelflip** war er hingefallen | und unglücklich auf dem rechten **Arm** gelandet↘. ||", "⇩„Ein leichter **Haarriss**↘“, | sagt Dr. Berthold später und erklärt, | dass der Arm zwar gebrochen ist, | aber nicht operiert werden **muss**↘. || Dafür bekommt Phillip einen Gips vom Handgelenk bis zum **Oberarm**↘. || ⇩„Immerhin keine **OP**↘“, | sagt die Mutter aufmunternd, | aber Phillip brummt nur **müde**↘. || Der Arm pocht und **schmerzt** | und irgendwie ist Phillip **deprimiert**↘. || Er kann ja nur noch einen Arm **benutzen**↘. || Wie soll er so **klarkommen**↘? || Schlafen kann er auch nicht **richtig**, | da er auf dem Rücken liegen **muss**↘. ||", "**Am nächsten Morgen** in der Schule bekommt Phillip zum Glück etwas **Ablenkung**↘. || Alle fragen, | was passiert **ist**, | und wollen auf dem Gips **unterschreiben**↘. || Auch die Lehrer sind **nett**↘. || Phillip muss nichts **mitschreiben** | und Hausaufgaben gibt’s für ihn auch **keine**, | weil er **Rechtshänder** ist↘. ||", "Trotzdem hätte Phillip lieber keinen **Bruch**↘. || So kann er nämlich auch nicht Fußball **spielen**↘. || Dabei braucht ihn seine Mannschaft doch dringend als **Torwart**↘. ||", "**Nach drei Wochen** wird der Gips abgenommen↘. || **Endlich**↗↘! || Allerdings kann Phillip den Arm da immer noch nicht richtig **bewegen**↘. || ⇩„Die Muskeln müssen erst wieder trainiert **werden**↘“, | erklärt der Physiotherapeut und macht **Übungen** mit ihm↘. ||", "Zur **Therapie** muss Phillip nun jeden dritten **Tag**↘. || Das **nervt** ihn schon, | aber immerhin ist der blöde Gips nicht mehr **da**↘. || Einarmig nichts machen zu können, | war alles andere als **schön**↘. || So etwas braucht Phillip so schnell nicht noch **einmal**↘. ||"]}, {"level": 3, "title": "Ein Schreck auf dem Fahrradweg", "paras": ["⇧„**Beeil dich**, Samira↗↘! || Sonst kommen wir zu **spät**↗↘!“, | rief Ben und trat kräftig in die **Pedale**↘. || Die beiden Freunde waren auf dem Weg zum **Fußballtraining**↘. || Die **Sonne** schien | und ein leichter **Wind** wehte ihnen ins **Gesicht**↘. || ⇧„**Warte doch**↗↘! || Ich bin gleich bei **dir**↗↘!“, | antwortete Samira lachend. || **Plötzlich** entdeckte Ben einen großen **Ast** auf dem **Fahrradweg**↘. || ⇧„**Vorsicht**↗↘! || Da liegt **etwas**↗↘!“, | rief er erschrocken. || Doch da war es schon zu **spät**↘. ||", "Samira versuchte, dem Ast **auszuweichen**↘. || Dabei verlor sie das **Gleichgewicht**↘. || Ihr Fahrrad geriet ins **Schlingern** | und sie stürzte auf den **Boden**↘. || ⇧„**Aua**↗↘! || Mein **Knie**↗↘!“, | schrie sie vor Schmerz. || Ben bremste **sofort** und stellte sein Fahrrad am Rand des Weges **ab**↘. || ⇧„**Samira**↗↘! || Ist alles in **Ordnung**↗?“, | fragte er besorgt. || Samira setzte sich langsam **auf**↘. || Ihr Knie **blutete** | und ihr Ellenbogen war **aufgeschürft**↘. || ⇩„Das tut ganz schön **weh**↗↘!“, | jammerte sie und kämpfte mit den **Tränen**↘. || Ben wusste, | dass er jetzt **ruhig bleiben** musste↘. ||", "⇩„Bleib erst einmal **sitzen**↘. || Ich hole **Hilfe**↗↘!“, | sagte er entschlossen. || **Zum Glück** kam gerade eine Frau mit ihrem Hund **vorbei**↘. || ⇧„**Entschuldigung**↗↘! || Meine Freundin ist **gestürzt**↘. || Können Sie uns bitte **helfen**↗?“, | fragte Ben aufgeregt. || Die Frau kam sofort zu **ihnen**↘. ||", "⇩„**Natürlich**↘! || Hat sie sich am Kopf **verletzt**↗?“, | fragte sie. || Samira schüttelte vorsichtig den **Kopf**↘. || ⇩„**Nein**↘, | ich glaube nur am **Knie** und am **Arm**↘.“ || Die Frau betrachtete die Verletzungen und **erklärte**: ⇩„Nach einem **Sturz** sollte man immer prüfen, | ob jemand ernsthaft verletzt **ist**↘.“ ||", "Gemeinsam versorgten sie Samiras Knie mit einer sterilen Wundauflage aus dem Erste-Hilfe-Set der **Frau**↘. || ⇧„Warum muss die Wunde eigentlich abgedeckt **werden**↘?“, | fragte Ben neugierig. || ⇩„Damit möglichst kein neuer **Schmutz** hineingelangt↘“, | erklärte die Frau. || ⇩„Außerdem solltet ihr euch **merken**↘: | Bei schweren **Verletzungen** oder wenn jemand **bewusstlos** ist, | müsst ihr sofort die **112** anrufen↘.“ || ⇧„Die Nummer kenne **ich**↗↘!“, | rief Ben stolz. || ⇧„Damit erreicht man den **Rettungsdienst**↗↘!“ || Die Frau nickte↘. || ⇧„**Ganz genau**↗↘!“ ||", "Nach einigen Minuten ging es Samira etwas **besser**↘. || ⇩„**Zum Glück** hattest du deinen **Fahrradhelm** auf↗↘!“, | sagte Ben erleichtert. || Samira betrachtete ihren **Helm**↘. || An der Seite war eine kleine Delle zu **sehen**↘. || ⇧„**Oh nein**↗↘! || Ist mein Helm jetzt **kaputt**↗?“, | fragte sie erschrocken. ||", "Die Frau **erklärte**: ⇩„Ein Fahrradhelm schützt den **Kopf**, | indem er bei einem Aufprall einen Teil der Energie **aufnimmt**↘. || Nach einem Sturz mit einem Schlag auf den Helm sollte er ausgetauscht werden, | auch wenn man kaum Schäden erkennen **kann**↘.“ || Samira nickte **nachdenklich**↘. || ⇧„Dann brauche ich wohl einen **neuen**↗↘!“ ||", "**Kurz darauf** kam Samiras **Vater**, | den die Frau angerufen hatte↘. || Er wollte mit Samira zum Arzt fahren, | um ihre Verletzungen untersuchen zu **lassen**↘. ||", "⇩„Das war vielleicht ein **Schreck**↘!“, | sagte Samira leise. || Ben **lächelte**↘. || ⇩„Hauptsache, | dir geht es wieder **besser**↗↘!“ || Samira **grinste**↘. || ⇧„Und was ist jetzt mit unserem **Fußballtraining**↘?“ || Ben **lachte**↘. || ⇧„Das muss heute wohl ohne **uns** stattfinden↗↘!“ || Auf dem Heimweg nahm er sich fest vor, | in Zukunft noch aufmerksamer auf Hindernisse zu **achten**↘. || Denn beim Fahrradfahren gilt: **Sicherheit**↗ | geht vor **Schnelligkeit**↘! ||"]}, {"level": 3, "title": "Das Geheimnis der Pirateninsel", "paras": ["⇧„**Land in Sicht**↗↘! || **Land in Sicht**↗↘!“, | rief der junge Pirat Malik aufgeregt vom **Ausguck**↘. || Seit Tagen segelte die Mannschaft mit ihrem Schiff, der **Schwarzen Möwe**, über das weite **Meer**↘. || **Plötzlich** entdeckte Malik eine kleine Insel am **Horizont**↘. || ⇧„**Kapitänin**↗↘! || Da vorne liegt eine **Insel**↗↘!“, | schrie er begeistert. || Kapitänin Rosa holte ihr **Fernrohr** hervor | und blickte in die **Ferne**↘. || ⇧„Bei allen **Seesternen**↗↘! || Das könnte die geheimnisvolle **Schatzinsel** sein↗↘!“, | rief sie erstaunt. ||", "**Sofort** versammelte sich die Mannschaft an **Deck**↘. || ⇩„Wusstet ihr, | dass Piraten früher oft wochenlang auf dem Meer unterwegs **waren**↗?“ ||, fragte die Kapitänin. || ⇩„Sie mussten genügend **Wasser** und **Lebensmittel** mitnehmen↘. || Besonders haltbare Nahrungsmittel wie **getrocknetes Fleisch** und **Schiffszwieback** waren **wichtig**↘.“ || ⇧„**Schiffszwieback**↗? || Was soll das denn **sein**↘?“, | fragte Malik neugierig. || ⇩„Das ist ein sehr **hartes**, trockenes Brot, | das lange haltbar **bleibt**↘“, | erklärte Rosa. || Malik verzog das **Gesicht**↘. || ⇧„**Igitt**↗↘! || Dann esse ich lieber einen frischen **Apfel**↗↘!“ ||", "**Wenig später** erreichten sie die **Insel**↘. || Der schwere **Anker** fiel ins **Wasser** | und das Schiff kam zum **Stehen**↘. || ⇧„Alle an **Land**↗↘!“, | befahl die Kapitänin. || Malik sprang als **Erster** aus dem kleinen Ruderboot auf den sandigen **Strand**↘. || **Plötzlich** entdeckte er etwas zwischen zwei **Palmen**↘. || ⇧„**Seht mal**↗↘! || Da liegt eine alte **Karte**↗↘!“, | rief er. || Auf dem vergilbten Papier waren ein großer **Felsen**, drei **Palmen** und ein rotes **Kreuz** eingezeichnet↘. || ⇩„Ein **Schatz**↗↘! || Hier muss irgendwo ein Schatz versteckt **sein**↗↘!“, | flüsterte Malik aufgeregt. ||", "Die Piraten folgten der Karte tief in den dichten **Dschungel**↘. || ⇧„**Halt**↗↘! || Was war **das**↗?“, | fragte Rosa plötzlich. || Hinter einem **Busch** raschelte es **laut**↘. || Malik hielt erschrocken die **Luft an**↘. || **Auf einmal** sprang ein bunter Papagei aus dem **Gebüsch**↘. || ⇧„**Schatz**↗↘! || **Schatz**↗↘! ||", "**Schatz**↗↘!“, | krächzte er. || Alle lachten **erleichtert**↘. || ⇩„Wusstet ihr, | dass Piraten manchmal Tiere wie Papageien mit an Bord **nahmen**↗?“, | erklärte die Kapitänin. || ⇩„Solche Tiere konnten sie auf ihren Reisen **kaufen** oder **tauschen**↘.“ || Malik **grinste**↘. || ⇧„Vielleicht kennt dieser Papagei ja sogar unser **Versteck**↗↘!“ ||", "**Endlich** erreichten sie den großen **Felsen**↘. || ⇧„Hier muss es **sein**↗↘!“, | rief Malik und zeigte auf das rote **Kreuz** der Karte↘. || Die Piraten begannen zu **graben**↘. || **Plötzlich** stieß Maliks Schaufel gegen etwas **Hartes**↘. || ⇧„Ich habe etwas **gefunden**↗↘!“, | schrie er begeistert. || Gemeinsam zogen sie eine schwere Holzkiste aus der **Erde**↘. || Rosa öffnete vorsichtig den **Deckel**↘. || Alle hielten gespannt den **Atem an**↘. || Doch in der Kiste lagen nur alte **Münzen**, ein **Kompass** und ein vergilbtes **Buch**↘. || ⇧„**Was**↗↘? || Wo ist denn das ganze **Gold**↘?“, | fragte Malik enttäuscht. ||", "Die Kapitänin nahm das Buch in die Hand und **lächelte**↘. || ⇧„Das ist ein altes **Logbuch**↗↘!“, | erklärte sie. || ⇩„Darin hielten Seeleute früher wichtige **Erlebnisse**, das **Wetter** und ihre **Reiserouten** fest↘.“ || Malik blätterte neugierig durch die **Seiten**↘. || ⇧„Hier steht ja, | wo die Piraten früher überall hingesegelt **sind**↗↘!“, | rief er erstaunt. ||", "⇧„**Ganz genau**↗↘! || Und diese Informationen sind heute für Forscher besonders **wertvoll**↗↘!“, | antwortete Rosa. || Malik **grinste**↘. || ⇧„**Na gut**↘! || Aber beim nächsten Abenteuer finden wir hoffentlich eine Kiste voller **Gold**↗↘!“ || Die gesamte Mannschaft brach in lautes **Gelächter** aus↘. ||"]}];
+const COMP = {phr:"Phrasierung", pau:"Pausensetzung", emph:"Betonung", into:"Stimmführung", tempo:"Lesetempo"};
+const ORDER = ["phr","pau","emph","into","tempo"];
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* same text parser as the app */
+function parsePara(src, unitStart){
+  const toks = src.split(/\s+/).filter(Boolean); const words = []; let bold = false; let unit = unitStart;
+  for(const tk of toks){
+    const m = tk.match(/^(\|\|?)([^\p{L}\p{N}]*)$/u);
+    if(m){ const prev = words[words.length-1]; if(prev){ if(m[1]==="||") prev.pause = 0.5; prev.end = true; if(m[2]) prev.text += m[2].replace(/\*\*/g,""); } unit++; continue; }
+    let text = "", em = false, tone = null;
+    for(let i=0;i<tk.length;i++){
+      if(tk.startsWith("**",i)){ bold = !bold; i++; continue; }
+      const ch = tk[i];
+      if(ch==="↗"){ if(tk[i+1]==="↘"){ tone="updown"; i++; } else tone="up"; continue; }
+      if(ch==="↘"){ tone = tone==="up" ? "updown" : "down"; continue; }
+      if(ch==="⇧"||ch==="⇩"||ch==="|") continue;
+      if(bold && /[\p{L}\p{N}]/u.test(ch)) em = true;
+      text += ch;
+    }
+    if(text) words.push({text, em, tone, pause:0, unit, end:false});
+  }
+  return words;
+}
+
+const audio = {ctx:null, stream:null, proc:null, chunks:[], sr:48000, samples:null, t0:0, timer:null};
+
+/* ---------- parameters (stored per device) ---------- */
+const PKEY = "lesebegleiter.labor.params";
+let P = Object.assign({}, ProsodyCore.DEFAULTS);
+try{ Object.assign(P, JSON.parse(localStorage.getItem(PKEY)||"{}")); }catch(e){}
+const PDEF = [
+  ["minPause","Pause zählt ab (s)",0.08,0.6,0.01],["phraseGap","Lücke in Sinneinheit ab (s)",0.12,0.8,0.01],["stall","Stockung ab (s)",0.5,3,0.1],
+  ["thrOffset","Sprach-Schwelle (dB, + = strenger)",-10,10,0.5],["emphDb","Betonung: lauter um (dB)",0.5,8,0.25],["emphSt","Betonung: höher um (Halbtöne)",0.5,6,0.25],
+  ["emphDur","Betonung: länger um (Faktor)",1.05,2,0.05],["intoSt","Tonhöhenbewegung mind. (Halbtöne)",0.5,6,0.25],["rateMin","Tempo mind. (Silben/s)",1,4,0.1],["rateMax","Tempo höchstens (Silben/s)",3,8,0.1]];
+function renderParams(){
+  $("#params").innerHTML = PDEF.map(([k,l,mi,ma,stp])=>`<label for="p-${k}"><span>${l}: <output id="o-${k}">${P[k]}</output></span><input type="range" id="p-${k}" min="${mi}" max="${ma}" step="${stp}" value="${P[k]}"></label>`).join("");
+}
+renderParams();
+$("#params").addEventListener("input", e=>{
+  const k = e.target.id.slice(2); P[k] = +e.target.value; $("#o-"+k).textContent = P[k];
+  try{ localStorage.setItem(PKEY, JSON.stringify(P)); }catch(err){}
+  clearTimeout(window._rt); window._rt = setTimeout(()=>{ if(audio.samples) analyze(); }, 250);
+});
+$("#btnReset").addEventListener("click", ()=>{ P = Object.assign({}, ProsodyCore.DEFAULTS); try{ localStorage.removeItem(PKEY); }catch(e){} renderParams(); if(audio.samples) analyze(); });
+
+/* ---------- text selection ---------- */
+let curWords = [];
+$("#selText").innerHTML = TEXTS.map((t,i)=>`<option value="${i}">Stufe ${t.level} · ${esc(t.title)}</option>`).join("");
+function fillParas(){ const t = TEXTS[+$("#selText").value]; $("#selPara").innerHTML = t.paras.map((p,i)=>`<option value="${i}">Teil ${i+1}</option>`).join(""); showText(); }
+function showText(){
+  const t = TEXTS[+$("#selText").value], pi = +$("#selPara").value;
+  let unit = 0; t.paras.forEach((src,k)=>{ const w = parsePara(src, unit); if(k===pi) curWords = w; unit = (w.length ? w[w.length-1].unit : unit) + 1; });
+  $("#textBox").innerHTML = curWords.map(w=>{
+    const mk = (w.tone==="up"?"↗":w.tone==="down"?"↘":w.tone==="updown"?"↗↘":"") + (w.pause?" ||":w.end?" |":"");
+    return (w.em ? `<b>${esc(w.text)}</b>` : esc(w.text)) + (mk ? `<span class="mk">${mk}</span>` : "");
+  }).join(" ");
+  if(audio.samples) analyze();
+}
+$("#selText").addEventListener("change", fillParas); $("#selPara").addEventListener("change", showText);
+fillParas();
+
+/* ---------- recording (Safari/iPad: AudioContext + ScriptProcessor) ---------- */
+function note(msg, err){ const n = $("#recNote"); n.hidden = !msg; n.textContent = msg||""; n.classList.toggle("err", !!err); }
+$("#btnRec").addEventListener("click", async ()=>{
+  note("");
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ note("Dieser Browser gibt das Mikrofon hier nicht frei. Bitte die Seite über https://lesecoach.github.io/lesebegleiter/labor.html in Safari öffnen.", true); return; }
+  try{
+    audio.ctx = audio.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    await audio.ctx.resume();
+    audio.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:1}});
+  }catch(e){ note("Das Mikrofon wurde nicht freigegeben. Auf dem iPad: Einstellungen → Safari → Mikrofon → Erlauben, dann die Seite neu laden.", true); return; }
+  audio.sr = audio.ctx.sampleRate; audio.chunks = [];
+  const src = audio.ctx.createMediaStreamSource(audio.stream);
+  const proc = audio.ctx.createScriptProcessor(4096, 1, 1);
+  proc.onaudioprocess = e=>{
+    const d = e.inputBuffer.getChannelData(0); audio.chunks.push(new Float32Array(d));
+    let s = 0; for(let i=0;i<d.length;i+=4) s += d[i]*d[i]; const rms = Math.sqrt(s/(d.length/4));
+    $("#meter").style.width = Math.min(100, Math.max(0, (20*Math.log10(rms+1e-6)+60)/50*100)) + "%";
+  };
+  const mute = audio.ctx.createGain(); mute.gain.value = 0;
+  src.connect(proc); proc.connect(mute); mute.connect(audio.ctx.destination);
+  audio.proc = proc; audio.src = src; audio.t0 = Date.now();
+  audio.timer = setInterval(()=>{ const s = Math.floor((Date.now()-audio.t0)/1000); $("#recTime").textContent = Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }, 250);
+  $("#btnRec").disabled = true; $("#btnStop").disabled = false;
+});
+$("#btnStop").addEventListener("click", ()=>{
+  clearInterval(audio.timer);
+  try{ audio.proc.disconnect(); audio.src.disconnect(); audio.stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+  const len = audio.chunks.reduce((s,c)=>s+c.length,0), all = new Float32Array(len); let o = 0; for(const c of audio.chunks){ all.set(c,o); o += c.length; }
+  audio.samples = all; $("#meter").style.width = "0";
+  $("#btnRec").disabled = false; $("#btnStop").disabled = true; $("#btnRec").textContent = "Neue Aufnahme";
+  analyze();
+});
+$("#fileIn").addEventListener("change", async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    audio.ctx = audio.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await new Promise((res,rej)=>{ f.arrayBuffer().then(ab=>audio.ctx.decodeAudioData(ab, res, rej)); });
+    const ch = buf.getChannelData(0); const mono = new Float32Array(ch.length);
+    for(let c=0;c<buf.numberOfChannels;c++){ const d = buf.getChannelData(c); for(let i=0;i<d.length;i++) mono[i] += d[i]/buf.numberOfChannels; }
+    audio.samples = mono; audio.sr = buf.sampleRate; note(`„${f.name}“ geladen (${buf.duration.toFixed(1)} s).`);
+    analyze();
+  }catch(err){ note("Diese Datei kann nicht gelesen werden. Bitte WAV, M4A oder MP3 verwenden.", true); }
+  e.target.value = "";
+});
+
+/* ---------- analysis + display ---------- */
+let R = null, teacher = {}, tab = "all";
+function analyze(){
+  const t0 = performance.now();
+  R = ProsodyCore.run(audio.samples, audio.sr, curWords, P);
+  R.ms = Math.round(performance.now() - t0);
+  $("#resCard").hidden = false;
+  if(R.error){ $("#sum").innerHTML = `<p class="note err">${esc(R.error)}</p>`; $("#items").innerHTML = ""; drawTimeline(); return; }
+  teacher = {};
+  renderSummary(); renderItems(); drawTimeline();
+}
+function pct(items){ const s = items.filter(i=>i.status==="ok"||i.status==="no"); return s.length ? Math.round(s.filter(i=>i.status==="ok").length / s.length * 100) : null; }
+function renderSummary(){
+  const tiles = ORDER.map(c=>{
+    const its = R.items.filter(i=>i.comp===c); const p = pct(its); const uns = its.filter(i=>i.status==="unsure").length;
+    return `<div class="tile"><b>${COMP[c]}</b><div class="v ${p===null?"":p>=80?"ok":"no"}">${p===null?"–":p+" %"}</div><small>${its.length} Stellen${uns?` · ${uns} unsicher`:""}</small></div>`;
+  });
+  tiles.push(`<div class="tile"><b>Gesamt</b><div class="v">${R.wpm.toFixed(0)}</div><small>Wörter/Min · ${R.dur.toFixed(1)} s · ${R.nucCount} Silbenkerne für ${R.sylTotal} Textsilben${R.stalls.length?` · ${R.stalls.length} Stockung(en)`:""} · ${R.ms} ms Rechenzeit</small></div>`);
+  $("#sum").innerHTML = tiles.join("");
+  $("#tabs").innerHTML = [["all","Alle"],...ORDER.map(c=>[c,COMP[c]])].map(([k,l])=>`<button class="mini-btn" type="button" data-tab="${k}" aria-pressed="${tab===k}">${l}</button>`).join("");
+}
+$("#tabs").addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; tab = b.dataset.tab; renderSummary(); renderItems(); });
+const ST = {ok:"passt", no:"fehlt", unsure:"unsicher", skip:"Stockung"};
+function renderItems(){
+  const list = R.items.map((it,idx)=>({...it, idx})).filter(it=>tab==="all" || it.comp===tab);
+  $("#items").innerHTML = list.map(it=>`<div class="item"><span class="st ${it.status}">${ST[it.status]}</span>
+    <div class="desc">${esc(it.label)}<small>${COMP[it.comp]} · ${esc(it.value)}</small></div>
+    <div class="acts"><button class="mini-btn" type="button" data-play="${it.word}">Anhören</button>
+      <label><input type="checkbox" data-t="${it.idx}" ${teacher[it.idx]===true?"checked":""}> Lehrkraft: angemessen</label></div></div>`).join("")
+    + (R.stalls.length ? `<p class="muted" style="font-size:14px">Stockungen (getrennt erfasst): ${R.stalls.map(s=>`vor „${esc(curWords[s.word].text)}“ (${s.dur.toFixed(1)} s)`).join(", ")}</p>` : "");
+  updateAgree();
+}
+$("#items").addEventListener("change", e=>{ const i = e.target.dataset.t; if(i!==undefined){ teacher[i] = e.target.checked; updateAgree(); } });
+$("#items").addEventListener("click", e=>{ const b = e.target.closest("[data-play]"); if(!b) return; const w = R.WT[+b.dataset.play]; play(Math.max(0, w.start*ProsodyCore.HOP/ProsodyCore.SR - 0.6), (w.end - w.start)*ProsodyCore.HOP/ProsodyCore.SR + 1.4); });
+function updateAgree(){
+  const rated = Object.keys(teacher); if(!rated.length){ $("#agree").textContent = "Haken Sie an, wo das Kind angemessen gelesen hat; ohne Haken zählt es als „nicht angemessen“."; return; }
+  const sc = R.items.map((it,i)=>({it, t: !!teacher[i]})).filter(o=>o.it.status==="ok"||o.it.status==="no");
+  const same = sc.filter(o=>(o.it.status==="ok")===o.t).length;
+  $("#agree").textContent = `Übereinstimmung Labor ↔ Lehrkraft: ${sc.length ? Math.round(same/sc.length*100) : 0} % (${same} von ${sc.length})`;
+}
+
+/* timeline canvas */
+const PX = 140; // pixels per second
+function drawTimeline(){
+  const cv = $("#tl"), ctx = cv.getContext("2d");
+  if(!R || !R.sig){ return; }
+  const {sig, seg} = R; const HOPs = ProsodyCore.HOP/ProsodyCore.SR;
+  const dur = sig.n*HOPs, W = Math.max($("#tlWrap").clientWidth, Math.ceil(dur*PX)+20), H = 300, dpr = window.devicePixelRatio||1;
+  cv.width = W*dpr; cv.height = H*dpr; cv.style.width = W+"px"; cv.style.height = H+"px"; ctx.setTransform(dpr,0,0,dpr,0,0);
+  const css = getComputedStyle(document.documentElement), col = n=>css.getPropertyValue(n).trim();
+  ctx.fillStyle = col("--surface"); ctx.fillRect(0,0,W,H);
+  const X = f=>10 + f*HOPs*PX;
+  ctx.fillStyle = col("--sil"); for(const s of seg.sil) ctx.fillRect(X(s.a), 0, X(s.b)-X(s.a), H-60);
+  // level
+  const lo = sig.floor - 3, hi = sig.peak + 3, Y1 = v=>200 - (v-lo)/(hi-lo)*80;
+  ctx.strokeStyle = col("--level"); ctx.lineWidth = 1.5; ctx.beginPath(); for(let i=0;i<sig.n;i++){ const y = Y1(sig.dbs[i]); i?ctx.lineTo(X(i),y):ctx.moveTo(X(i),y); } ctx.stroke();
+  ctx.setLineDash([4,4]); ctx.strokeStyle = col("--muted"); ctx.beginPath(); ctx.moveTo(0,Y1(seg.thr)); ctx.lineTo(W,Y1(seg.thr)); ctx.stroke(); ctx.setLineDash([]);
+  // pitch (semitones re 100 Hz, 0..32)
+  const Y2 = s=>110 - s/32*100;
+  ctx.fillStyle = col("--pitch"); for(let i=0;i<sig.n;i++){ if(sig.f0[i]){ const s = 12*Math.log2(sig.f0[i]/100); ctx.fillRect(X(i)-1, Y2(s)-1, 2.5, 2.5); } }
+  // nuclei
+  ctx.fillStyle = col("--muted"); for(const c of seg.nuc) ctx.fillRect(X(c)-0.5, 196, 1.5, 10);
+  if(R.error) return;
+  // words + markers
+  ctx.font = "15px Andika, system-ui"; ctx.textBaseline = "top";
+  curWords.forEach((w,i)=>{
+    const t = R.WT[i], x = X(t.start);
+    if(w.em){ ctx.fillStyle = col("--sun"); ctx.globalAlpha = .35; ctx.fillRect(x, 244, Math.max(20, X(t.end)-x), 22); ctx.globalAlpha = 1; }
+    ctx.fillStyle = col("--ink"); ctx.fillText(w.text, x+2, 247 + (i%2)*0);
+    if(w.tone){ ctx.fillStyle = col("--pitch"); ctx.fillText({up:"↗",down:"↘",updown:"↗↘"}[w.tone], X(t.end)-4, 226); }
+    if(w.pause && i < curWords.length-1){
+      const it = R.items.find(o=>o.comp==="pau" && o.word===i);
+      ctx.fillStyle = it && it.status==="ok" ? col("--ok") : col("--no");
+      const xx = (X(t.lastNuc) + X(R.WT[i+1].firstNuc))/2; ctx.fillRect(xx-2, 0, 4, 240);
+    }
+    ctx.strokeStyle = col("--line"); ctx.beginPath(); ctx.moveTo(x, 240); ctx.lineTo(x, 270); ctx.stroke();
+  });
+  ctx.fillStyle = col("--muted"); ctx.font = "12px system-ui";
+  for(let s=0; s<dur; s++){ ctx.fillText(s+" s", 10 + s*PX + 2, H-16); ctx.fillRect(10+s*PX, H-20, 1, 6); }
+}
+$("#tl").addEventListener("click", e=>{ if(!audio.samples) return; const r = e.target.getBoundingClientRect(); play(Math.max(0,(e.clientX - r.left - 10)/PX), 4); });
+window.addEventListener("resize", ()=>{ if(R) drawTimeline(); });
+
+/* playback */
+let playing = null;
+function play(from, len){
+  if(!audio.samples) return;
+  audio.ctx = audio.ctx || new (window.AudioContext || window.webkitAudioContext)(); audio.ctx.resume();
+  try{ playing && playing.stop(); }catch(e){}
+  const sr = audio.sr, a = Math.floor(from*sr), b = Math.min(audio.samples.length, len ? Math.floor((from+len)*sr) : audio.samples.length);
+  const buf = audio.ctx.createBuffer(1, Math.max(1,b-a), sr); buf.getChannelData(0).set(audio.samples.subarray(a,b));
+  const s = audio.ctx.createBufferSource(); s.buffer = buf; s.connect(audio.ctx.destination); s.start(); playing = s;
+}
+$("#btnPlay").addEventListener("click", ()=>play(0));
+
+/* export */
+function download(name, blob){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+const stamp = ()=>new Date().toISOString().slice(0,16).replace(/[:T]/g,"-");
+$("#btnJson").addEventListener("click", ()=>{
+  if(!R || R.error) return; const t = TEXTS[+$("#selText").value];
+  const out = {text:t.title, part:+$("#selPara").value+1, date:new Date().toISOString(), params:P, durationSec:R.dur, wpm:R.wpm,
+    result:Object.fromEntries(ORDER.map(c=>[c, pct(R.items.filter(i=>i.comp===c))])),
+    items:R.items.map((it,i)=>({...it, word:curWords[it.word].text, teacherOk: i in teacher ? teacher[i] : null})),
+    words:curWords.map((w,i)=>({text:w.text, em:w.em, tone:w.tone, pause:w.pause, unit:w.unit, startSec:+(R.WT[i].start*ProsodyCore.HOP/ProsodyCore.SR).toFixed(2), endSec:+(R.WT[i].end*ProsodyCore.HOP/ProsodyCore.SR).toFixed(2)})),
+    stalls:R.stalls.map(s=>({before:curWords[s.word].text, sec:+s.dur.toFixed(2)}))};
+  download(`prosodie-${stamp()}.json`, new Blob([JSON.stringify(out,null,1)], {type:"application/json"}));
+});
+$("#btnWav").addEventListener("click", ()=>{
+  if(!R || !R.x) return; const x = R.x, sr = ProsodyCore.SR;
+  const buf = new ArrayBuffer(44 + x.length*2), v = new DataView(buf); let o = 0;
+  const w4 = s=>{ for(const ch of s) v.setUint8(o++, ch.charCodeAt(0)); };
+  w4("RIFF"); v.setUint32(o, 36 + x.length*2, true); o+=4; w4("WAVEfmt "); v.setUint32(o,16,true); o+=4; v.setUint16(o,1,true); o+=2; v.setUint16(o,1,true); o+=2;
+  v.setUint32(o,sr,true); o+=4; v.setUint32(o,sr*2,true); o+=4; v.setUint16(o,2,true); o+=2; v.setUint16(o,16,true); o+=2; w4("data"); v.setUint32(o, x.length*2, true); o+=4;
+  for(let i=0;i<x.length;i++){ const s = Math.max(-1, Math.min(1, x[i])); v.setInt16(o, s<0 ? s*0x8000 : s*0x7fff, true); o+=2; }
+  download(`aufnahme-${stamp()}.wav`, new Blob([buf], {type:"audio/wav"}));
+});
+</script>
+
+</body></html>

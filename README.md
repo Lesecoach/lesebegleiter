@@ -6,6 +6,7 @@ Phrasierung, Pausen, Betonung, Stimmführung und Lesetempo sichtbar macht.
 
 - App: https://lesecoach.github.io/lesebegleiter/
 - Figuren-Vorschau (alle sechs Figuren mit ihren Bewegungen): https://lesecoach.github.io/lesebegleiter/figuren.html
+- Prosodie-Labor (Aufnahme und automatische Auswertung): https://lesecoach.github.io/lesebegleiter/labor.html
 
 ## Aufbau
 
@@ -16,6 +17,8 @@ Phrasierung, Pausen, Betonung, Stimmführung und Lesetempo sichtbar macht.
 | `src/figures.js` | Die sechs Figuren als SVG aus Einzelteilen (Beine mit Kniegelenk, Flügel, Räder …) |
 | `src/figures.css` | Gelenke und Bewegungen: Laufen, Betonung, steigende/fallende Stimme, Pause |
 | `src/figuren.html` | Vorschauseite aller Figuren |
+| `src/labor.html` | Prosodie-Labor: Aufnahme, Analyse-Kern (`ProsodyCore`), Zeitleiste, Kalibrierung |
+| `manifest.webmanifest`, `icon-*.png` | Web-App für den Home-Bildschirm des iPads |
 | `tools/build.py` | Baut `index.html` und `figuren.html` (und `build/` für die Vorschau in Claude) |
 
 Nach Änderungen in `src/`:
@@ -24,10 +27,34 @@ Nach Änderungen in `src/`:
 python3 tools/build.py
 ```
 
+## Auf dem iPad einrichten
+
+1. Safari öffnen und https://lesecoach.github.io/lesebegleiter/ aufrufen.
+2. Teilen-Symbol → **Zum Home-Bildschirm** → Hinzufügen. Die App startet dann im Vollbild.
+3. Für das Labor beim ersten Aufnehmen das Mikrofon erlauben
+   (falls abgelehnt: Einstellungen → Safari → Mikrofon → Erlauben).
+4. Tipp für die Lesezeit: **Geführter Zugriff** (Einstellungen → Bedienungshilfen) hält das Kind in der App.
+
+## Prosodie-Auswertung (Labor)
+
+Alles läuft im Browser, ohne Upload. Schritte: Aufnahme → Lautstärke und Tonhöhe (YIN) alle 10 ms →
+Stille und Silbenkerne → Abgleich mit den Textsilben (ungefähre Wortzeiten) → Prüfung jeder Markierung:
+
+| Teilkompetenz | Prüfung |
+|---|---|
+| Pausensetzung | Stille ≥ 0,18 s bei `||` |
+| Phrasierung | keine Lücke ≥ 0,30 s innerhalb einer Sinneinheit (Stockungen ≥ 1 s getrennt erfasst) |
+| Betonung | lauter (≥ 2 dB), höher (≥ 1,5 Halbtöne) oder länger (×1,25) als die Nachbarwörter |
+| Stimmführung | Tonhöhenänderung am Wortende ≥ 2 Halbtöne in Pfeilrichtung |
+| Lesetempo | 2,0–5,5 Silben pro Sekunde Sprechzeit je Satz |
+
+Alle Grenzwerte sind im Labor einstellbar. Für die Kalibrierung Aufnahmen mit der Einschätzung
+der Lehrkraft vergleichen („Lehrkraft: angemessen“) und die Messwerte als JSON speichern.
+
 ## Stand
 
 - Figur gibt das Tempo vor; Lernstand wird pro Gerät im Browser gespeichert.
 - Überprüfung (80 %-Schwelle) per Checkliste der Lehrkraft.
 - Figuren als SVG mit einzeln beweglichen Körperteilen.
-- Geplant: automatische Prosodie-Auswertung
-  (Mikrofon, Wortzeiten, Pausen, Tonhöhe, Lautstärke) direkt auf dem iPad.
+- Prosodie-Labor zum Testen und Kalibrieren der automatischen Auswertung.
+- Geplant: Auswertung nach erfolgreicher Kalibrierung in den Lese-Ablauf der App übernehmen.
