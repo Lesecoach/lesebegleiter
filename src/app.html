@@ -275,6 +275,10 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
           <small id="modeHelp">„Folgt der Stimme“ nutzt die Spracherkennung des Browsers (Chrome oder Claude-Desktop-App) und erkennt nur die Leseposition, keine Betonung oder Tonhöhe.</small></div>
         <div class="field"><span class="lbl">Tempo der Figur</span>
           <div class="seg"><label><input type="radio" name="fTempo" value="60">langsam (60 W/min)</label><label><input type="radio" name="fTempo" value="80">mittel (80 W/min)</label><label><input type="radio" name="fTempo" value="100">flott (100 W/min)</label></div></div>
+        <div class="field"><label for="fVoiceSel">Stimme der Figur</label>
+          <div class="row"><select id="fVoiceSel" style="flex:1;min-width:200px"></select><button class="btn ghost small" id="btnVoiceTry" type="button">Probe hören</button></div>
+          <div class="seg" style="margin-top:6px"><label><input type="radio" name="fRate" value="0.85">ruhiger</label><label><input type="radio" name="fRate" value="1">normal</label><label><input type="radio" name="fRate" value="1.12">zügiger</label></div>
+          <small id="voiceHelp">Bessere Stimmen laden: iPad-Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → eine Stimme mit „Premium“ oder „Erweitert“ laden. Danach die App neu öffnen.</small></div>
         <div class="field"><span class="lbl">Optionen</span>
           <div class="seg"><label><input type="checkbox" id="fVoice">Figur spricht (Sprachausgabe)</label><label><input type="checkbox" id="fMarks">Zeichen im Text zeigen</label></div></div>
         <div class="field"><label for="fNotes">Hinweise der Lehrkraft (erscheinen im Bericht)</label><textarea id="fNotes" placeholder="z. B. braucht viel Ermutigung; Hörbeispiel aktiv anbieten"></textarea></div>
@@ -417,16 +421,36 @@ function parsePara(src, unitStart){
 function norm(s){ return (s||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,""); }
 
 /* ---------- speech output (browser) ---------- */
-let deVoice = null;
-function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); deVoice = vs.find(v=>/^de(-|_)DE/i.test(v.lang) && /google|natural|online/i.test(v.name)) || vs.find(v=>/^de/i.test(v.lang)) || null; }catch(e){} }
-try{ speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); }catch(e){}
+let deVoice = null, allDe = [];
+/* rank German voices: Premium > Erweitert/Enhanced > natural/online > others; robotic novelty voices last */
+function voiceRank(v){
+  const id = (v.voiceURI + " " + v.name).toLowerCase(); let r = 0;
+  if(/premium/.test(id)) r += 30; if(/enhanced|erweitert|neural|natural|online/.test(id)) r += 20;
+  if(/^de(-|_)de/i.test(v.lang)) r += 5; if(/google/.test(id)) r += 8;
+  if(/eloquence|grandma|grandpa|oma|opa|rocko|reed|sandy|shelley|flo|eddy|bad news|bells|bubbles|jester|organ|whisper|zarvox|trinoids|cellos|bahh|boing|albert|fred|junior|ralph|superstar|wobble/.test(id)) r -= 40;
+  return r;
+}
+function pickVoice(){
+  try{
+    allDe = speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang)).sort((a,b)=>voiceRank(b)-voiceRank(a));
+    const want = store && store.config && store.config.voiceURI;
+    deVoice = (want && allDe.find(v=>v.voiceURI===want)) || allDe[0] || null;
+    if(typeof renderVoiceSelect === "function") renderVoiceSelect();
+  }catch(e){}
+}
+try{ speechSynthesis.onvoiceschanged = pickVoice; pickVoice(); setTimeout(pickVoice, 600); }catch(e){}
+function voiceLabel(v){
+  const id = (v.voiceURI + " " + v.name).toLowerCase();
+  const q = /premium/.test(id) ? " · Premium" : /enhanced|erweitert/.test(id) ? " · Erweitert" : "";
+  return v.name.replace(/\s*\((erweitert|enhanced|premium)\)/i,"") + q + " (" + v.lang + ")";
+}
 function canSpeak(){ return typeof speechSynthesis !== "undefined"; }
 function speak(text, opts={}){
   return new Promise(res=>{
     if(!canSpeak()){ res(false); return; }
     try{
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = "de-DE"; if(deVoice) u.voice = deVoice; u.rate = opts.rate || 0.95; u.pitch = opts.pitch || 1.05;
+      u.lang = "de-DE"; if(deVoice) u.voice = deVoice; u.rate = (opts.rate || 0.95) * (store.config.voiceRate || 1); u.pitch = opts.pitch || 1.05;
       if(opts.onboundary) u.onboundary = opts.onboundary;
       u.onend = ()=>res(true); u.onerror = ()=>res(false);
       speechSynthesis.speak(u);
@@ -1129,12 +1153,28 @@ function renderTeacher(){
   document.querySelector(`input[name=fMode][value=${c.mode}]`).checked = true;
   const tr = document.querySelector(`input[name=fTempo][value="${c.tempo}"]`); if(tr) tr.checked = true;
   $("#fVoice").checked = !!c.voice; $("#fMarks").checked = !!c.marks;
+  pickVoice(); renderVoiceSelect();
+  const rr = document.querySelector(`input[name=fRate][value="${c.voiceRate||1}"]`) || document.querySelector('input[name=fRate][value="1"]'); rr.checked = true;
   $("#fNotes").value = c.notes || "";
   syncTeacherForm();
   renderEval(); renderProfile();
   $("#reportBox").textContent = store.lastReport || "Noch keine Sitzung auf diesem Gerät.";
   if(!dict) $("#modeHelp").textContent = "„Folgt der Stimme“ ist hier gerade nicht verfügbar (nur Chrome oder die Claude-Desktop-App). Die Figur gibt dann das Tempo vor.";
 }
+function renderVoiceSelect(){
+  const sel = document.getElementById("fVoiceSel"); if(!sel) return;
+  const cur = store.config.voiceURI || (deVoice && deVoice.voiceURI) || "";
+  if(!allDe.length){ sel.innerHTML = `<option value="">Keine deutsche Stimme gefunden</option>`; sel.disabled = true; return; }
+  sel.disabled = false;
+  sel.innerHTML = allDe.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===cur?"selected":""}>${esc(voiceLabel(v))}</option>`).join("");
+}
+document.addEventListener("click", e=>{
+  if(e.target.id!=="btnVoiceTry") return;
+  const v = allDe.find(x=>x.voiceURI===$("#fVoiceSel").value); const keep = deVoice, keepRate = store.config.voiceRate;
+  if(v) deVoice = v; store.config.voiceRate = +(document.querySelector("input[name=fRate]:checked")?.value || 1);
+  stopSpeak(); speak("Hallo! Ich bin dein Lesebegleiter. Wollen wir zusammen lesen?").then(()=>{});
+  deVoice = keep; store.config.voiceRate = keepRate;
+});
 function formVals(){
   return {variant: document.querySelector("input[name=fVar]:checked")?.value || "A",
           level: +(document.querySelector("input[name=fLvl]:checked")?.value || 1)};
@@ -1161,6 +1201,9 @@ $("#setupForm").addEventListener("submit", e=>{
   c.text = $("#fText").value; c.mode = document.querySelector("input[name=fMode]:checked").value;
   c.tempo = +(document.querySelector("input[name=fTempo]:checked")?.value || 80);
   c.voice = $("#fVoice").checked; c.marks = $("#fMarks").checked; c.notes = $("#fNotes").value.trim();
+  if($("#fVoiceSel").value) c.voiceURI = $("#fVoiceSel").value;
+  c.voiceRate = +(document.querySelector("input[name=fRate]:checked")?.value || 1);
+  pickVoice();
   if(variant==="A") profile().stage["L"+level] = +$("#fStage").value;
   saveStore(); renderProfile();
   $("#saveState").textContent = "Gespeichert."; setTimeout(()=>$("#saveState").textContent="", 2000);
