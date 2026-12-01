@@ -1,0 +1,92 @@
+{
+ "dog-1": {
+  "name": "Barnaby Bunny",
+  "desc": "Easter Bunny Barnaby is a fresh, funny, and high-fidelity voice, designed for modern animation, a festive …",
+  "voice_id": "DsJNFaZXbVnwO9Nycgo3"
+ },
+ "dog-2": {
+  "name": "Harald",
+  "desc": "Perfect for gaming, comedy, animated stories, and social media videos.",
+  "voice_id": "VaRABgCVZ3ugJKxSuaMR"
+ },
+ "dog-3": {
+  "name": "Ben",
+  "desc": "A young male German voice that can effortlessly switch from an animated, upbeat tone while describing a …",
+  "voice_id": "aTTiK3YzK3dXETpuDE2h"
+ },
+ "lion-1": {
+  "name": "Bruno, der Bär",
+  "desc": "Warm-hearted, large & strong character voice for storytelling, children’s content & emotional brand …",
+  "voice_id": "pfvZahoGcT3NdpxRuNkg"
+ },
+ "lion-2": {
+  "name": "Ben Smile",
+  "desc": "A professional, middle aged, warm and smiling narrator voice for bedtime stories, kids and all other friendly …",
+  "voice_id": "tqsaTjde7edL1GHtFchL"
+ },
+ "lion-3": {
+  "name": "Nico",
+  "desc": "Warm young adult voice, friendly with a slight boost in lower range",
+  "voice_id": "1ldgdY8T2ynA7uilx7tP"
+ },
+ "car-1": {
+  "name": "Kalle",
+  "desc": "Wacky, hyperactive German cartoon voice – loud, lively and delightfully unhinged. Perfect for animation …",
+  "voice_id": "ZLb7mLJF7nktaIs5wPzj"
+ },
+ "car-2": {
+  "name": "Chris Beck",
+  "desc": "A witty, high-energy voice made for the curious side of the internet. Chris delivers smart ideas with punch …",
+  "voice_id": "SfAtBxtKeIJ5PJmhPaty"
+ },
+ "car-3": {
+  "name": "Andy",
+  "desc": "A versatile, native German voice in the 30–40 age range featuring a higher pitch and a friendly, energetic …",
+  "voice_id": "hiRIE2rUsBxDiYaYgOk2"
+ },
+ "dragon-1": {
+  "name": "Jakub",
+  "desc": "German male voice, age 35-45. Intelligent, calm, articulate and conversational. Speaks with confidence but …",
+  "voice_id": "feTHtWuEJFLTOWyoreyy"
+ },
+ "dragon-2": {
+  "name": "Tobi",
+  "desc": "A goofy and clumsy voice, perfect for comedic, scatterbrained characters and awkward dialogue - \"ehms\" and …",
+  "voice_id": "Sg8zw6Na9OqprPcNwJo1"
+ },
+ "dragon-3": {
+  "name": "Waldfried",
+  "desc": "A deep, resonant German male voice with a rich, authoritative tone and a theatrical storytelling style. Clear …",
+  "voice_id": "qUshSPhEV0CeAvEdLFJq"
+ },
+ "fairy-1": {
+  "name": "Lumi",
+  "desc": "Lumi sparkles with playful energy — bright, curious, and delightfully mischievous. Her voice has that soft …",
+  "voice_id": "zndmYEEoWWxRYyEL2ZZY"
+ },
+ "fairy-2": {
+  "name": "Milly Maple",
+  "desc": "Meet Milly Maple — a bright, cheerful little adventurer bursting with curiosity and wonder. Her voice is …",
+  "voice_id": "VD1if7jDVYtAKs4P0FIY"
+ },
+ "fairy-3": {
+  "name": "Rika Sturm",
+  "desc": "Young, dynamic, warm, clear, versatile, friendly, and likable.",
+  "voice_id": "Jpm0FNvrnzdW3k4rnWVH"
+ },
+ "unicorn-1": {
+  "name": "Bibi Blume",
+  "desc": "Childishly cheeky, warm-hearted, and witty. A lively cartoon voice, character voice for fantasy, radio plays …",
+  "voice_id": "7Nj1UduP6iY6hWpEDibS"
+ },
+ "unicorn-2": {
+  "name": "Mrs. Bruelli",
+  "desc": "A whimsical, high-pitched character voice with a bubbly personality and boundless energy. Ideal for …",
+  "voice_id": "q6mfXZhCPNqTDA4sX437"
+ },
+ "unicorn-3": {
+  "name": "Sandra",
+  "desc": "Perfect for Advertising campaigns, fairy tales and any kind of marketing speech - soft warmth, fresh soothing …",
+  "voice_id": "0x1SL53CGQ0glOQTYzVa"
+ }
+}

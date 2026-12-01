@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baut index.html (App), figuren.html (Figuren-Vorschau) und labor.html (Prosodie-Labor) aus den Dateien in src/.
+"""Baut index.html (App), figuren.html (Figuren-Vorschau) labor.html (Prosodie-Labor) und stimmen.html (Stimmproben) aus den Dateien in src/.
 Aufruf im Repository-Ordner:  python3 tools/build.py"""
 import json, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -23,11 +23,23 @@ def inline(page: str) -> str:
         page = page.replace("__TEXTS__", json.dumps(texts, ensure_ascii=False).replace("</", "<\\/"))
     return page
 
-pages = {"index.html": "app.html", "figuren.html": "figuren.html", "labor.html": "labor.html"}
+import base64
+def samples(embed: bool) -> str:
+    meta_file = root / "audio" / "proben" / "voices.json"
+    if not meta_file.exists():
+        return "{}"
+    meta = json.loads(meta_file.read_text(encoding="utf-8"))
+    for k, v in meta.items():
+        mp3 = root / "audio" / "proben" / f"{k}.mp3"
+        v["src"] = ("data:audio/mpeg;base64," + base64.b64encode(mp3.read_bytes()).decode()) if embed else f"audio/proben/{k}.mp3"
+    return json.dumps(meta, ensure_ascii=False)
+
+pages = {"index.html": "app.html", "figuren.html": "figuren.html", "labor.html": "labor.html", "stimmen.html": "stimmen.html"}
+(root / "build").mkdir(exist_ok=True)
 for out, name in pages.items():
     body = inline(read(name))
-    (root / out).write_text(HEAD + body + FOOT, encoding="utf-8")
-    # Artefakt-Fassung (ohne eigenes Dokumentgerüst) für die Vorschau in Claude
-    (root / "build").mkdir(exist_ok=True)
-    (root / "build" / name).write_text(body, encoding="utf-8")
+    # Seite für GitHub Pages (Audio als Dateien) …
+    (root / out).write_text(HEAD + body.replace("__SAMPLES__", samples(False)) + FOOT, encoding="utf-8")
+    # … und Artefakt-Fassung für die Vorschau in Claude (Audio eingebettet, ohne Dokumentgerüst)
+    (root / "build" / name).write_text(body.replace("__SAMPLES__", samples(True)), encoding="utf-8")
 print("Gebaut:", ", ".join(pages))

@@ -1,0 +1,82 @@
+<title>Stimmen der Lesebegleiter</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600&display=swap">
+<style>
+/* Layout: one row per figure – the figure on the left, three voice cards to compare on the right; the choice summary sits at the end. */
+:root{--bg:#e7eff6;--surface:#fff;--paper:#fffdf7;--ink:#1d2733;--muted:#566676;--line:#d3dee8;--accent:#2b67c6;--accent-ink:#fff;--accent-soft:#dbe7fa;
+  --f-read:"Andika","Trebuchet MS",system-ui,sans-serif;--f-head:"Fredoka","Andika",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121922;--surface:#1b2430;--paper:#18212c;--ink:#edf2f7;--muted:#9fb0c1;--line:#2b3948;--accent:#86b4ff;--accent-ink:#0c1520;--accent-soft:#1f3150;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121922;--surface:#1b2430;--paper:#18212c;--ink:#edf2f7;--muted:#9fb0c1;--line:#2b3948;--accent:#86b4ff;--accent-ink:#0c1520;--accent-soft:#1f3150;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-read);font-size:16px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+.wrap{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:var(--f-head);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:30px}h2{font-size:22px}
+p{margin:0}
+.muted{color:var(--muted)}
+.fig-row{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center}
+@media (max-width:640px){.fig-row{grid-template-columns:1fr}}
+.who{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.mini{width:130px;aspect-ratio:200/160}
+.mini .fg{width:100%;height:100%}
+.voices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.voice{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer;min-width:0}
+.voice:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.voice .top{display:flex;align-items:center;gap:8px}
+.voice input{accent-color:var(--accent);width:20px;height:20px;flex:none}
+.voice b{font-size:17px}
+.voice small{color:var(--muted);font-size:13px;line-height:1.35}
+.play{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;align-self:flex-start}
+.play[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.play svg{width:18px;height:18px}
+.play:focus-visible,.voice:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.sumbox{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.sum{font-size:18px;font-weight:700}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:8px 16px;border-radius:13px;border:2px solid transparent;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;cursor:pointer;align-self:flex-start}
+/*__FIGCSS__*/
+</style>
+
+<div class="wrap">
+  <div><h1>Welche Stimme passt?</h1><p class="muted">Jede Figur sagt einen Satz aus der App. Tippe auf „Anhören“ und wähle pro Figur die Stimme, die dir am besten gefällt. Alle Stimmen sind deutsche Muttersprachler-Stimmen von ElevenLabs.</p></div>
+  <div id="rows" class="wrap" style="gap:12px"></div>
+  <div class="sumbox">
+    <h2>Deine Auswahl</h2>
+    <p class="sum" id="sum">Noch nichts gewählt.</p>
+    <button class="btn" id="copy" type="button">Auswahl kopieren</button>
+    <p class="muted" style="font-size:14px">Schick mir die Auswahl im Chat, dann vertone ich alle Sätze der Figuren mit diesen Stimmen.</p>
+  </div>
+</div>
+<script>
+/*__FIGJS__*/
+const SAMPLES = __SAMPLES__;
+const FIGS = [["dog","Fino","Hund"],["lion","Fiete","Löwe"],["car","Ferri","Rennauto"],["dragon","Frido","Drache"],["fairy","Feli","Fee"],["unicorn","Funkel","Einhorn"]];
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>', STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+document.getElementById("rows").innerHTML = FIGS.map(([k,name,kind])=>`<section class="fig-row" data-k="${k}">
+  <div class="who"><div class="mini" id="m-${k}">${FIG_SVG[k]}</div><h2>${name}</h2><span class="muted">${kind}</span></div>
+  <div class="voices">${[1,2,3].map(n=>{ const s = SAMPLES[k+"-"+n]; return `<label class="voice"><span class="top"><input type="radio" name="v-${k}" value="${n}" id="r-${k}-${n}"><b>Stimme ${n}: ${esc(s.name)}</b></span>
+    <small>${esc(s.desc)}</small><button class="play" type="button" data-s="${k}-${n}">${PLAY}<span>Anhören</span></button></label>`; }).join("")}</div></section>`).join("");
+const audio = new Audio(); let cur = null;
+function setBtn(b, on){ b.setAttribute("aria-pressed", on); b.innerHTML = (on ? STOP : PLAY) + `<span>${on ? "Stopp" : "Anhören"}</span>`; }
+document.addEventListener("click", e=>{
+  const b = e.target.closest(".play"); if(!b) return; e.preventDefault();
+  const fig = document.getElementById("m-"+b.dataset.s.split("-")[0]);
+  if(cur === b){ audio.pause(); setBtn(b,false); fig.classList.remove("emph"); cur = null; return; }
+  if(cur){ setBtn(cur,false); document.querySelectorAll(".mini").forEach(m=>m.classList.remove("emph")); }
+  audio.src = SAMPLES[b.dataset.s].src; audio.play().catch(()=>{}); setBtn(b,true); fig.classList.add("emph"); cur = b;
+  const radio = b.closest(".voice").querySelector("input"); radio.checked = true; summary();
+});
+audio.addEventListener("ended", ()=>{ if(cur){ setBtn(cur,false); cur = null; } document.querySelectorAll(".mini").forEach(m=>m.classList.remove("emph")); });
+function summary(){
+  const parts = FIGS.map(([k,name])=>{ const r = document.querySelector(`input[name=v-${k}]:checked`); return r ? `${name}: Stimme ${r.value} (${SAMPLES[k+"-"+r.value].name})` : null; }).filter(Boolean);
+  document.getElementById("sum").textContent = parts.length ? parts.join(" · ") : "Noch nichts gewählt.";
+}
+document.addEventListener("change", summary);
+document.getElementById("copy").addEventListener("click", async ()=>{
+  const t = document.getElementById("sum").textContent;
+  try{ await navigator.clipboard.writeText(t); document.getElementById("copy").textContent = "Kopiert"; }
+  catch(e){ const r = document.createRange(); r.selectNodeContents(document.getElementById("sum")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.getElementById("copy").textContent = "Markiert – jetzt kopieren"; }
+  setTimeout(()=>document.getElementById("copy").textContent = "Auswahl kopieren", 2200);
+});
+</script>
