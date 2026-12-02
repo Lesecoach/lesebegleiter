@@ -144,6 +144,8 @@ button{font:inherit;color:inherit}
 /*__FIGCSS__*/
 
 .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.countdown.waitbox{font-size:22px;font-family:var(--f-read);text-align:center;padding:16px}
+.countdown.waitbox p{margin:0 0 14px;max-width:32ch}
 .countdown{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-head);font-size:96px;color:var(--accent);background:color-mix(in srgb,var(--paper) 70%,transparent);z-index:8}
 
 /* overlays */
@@ -861,9 +863,19 @@ async function beginReading(){
   S.log.attempts++; S.stallWords = [];
   let F = null;
   if(store.config.mode==="mic" && !S.micFailed){
-    const cd0 = document.createElement("div"); cd0.className = "countdown"; cd0.style.fontSize = "26px"; cd0.textContent = "Einen Moment …"; $("#paper").appendChild(cd0);
-    const [ok, model] = await Promise.all([micOpen(), loadASR()]); cd0.remove(); if(my!==runToken) return;
-    if(!ok){ S.micFailed = true; toast("Das Mikrofon ist nicht freigegeben. Ich gebe jetzt das Tempo vor."); $("#modeBadge").textContent = "Mikrofon nicht freigegeben – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet. (iPad: Einstellungen → Apps → Safari → Mikrofon)"; $("#modeBadge").className = "modebadge off"; }
+    const cd0 = document.createElement("div"); cd0.className = "countdown waitbox";
+    cd0.innerHTML = `<div><p id="waitText" data-kind="mic">Bitte das Mikrofon erlauben …</p><button class="btn ghost" id="btnSkipAsr" type="button" hidden>Ohne Worterkennung lesen</button></div>`;
+    $("#paper").appendChild(cd0);
+    let skip; const skipped = new Promise(r=>skip = r);
+    const skipT = setTimeout(()=>{ const b = $("#btnSkipAsr"); if(b) b.hidden = false; }, 6000);
+    $("#btnSkipAsr").onclick = ()=>skip("skip");
+    const ok = await Promise.race([micOpen(), skipped.then(()=>"skip")]);
+    let model = null;
+    if(ok===true){ $("#waitText").dataset.kind = "asr"; updateAsrBadge(); if(!$("#waitText").textContent || ASR.state==="ready") $("#waitText").textContent = "Einen Moment …";
+      model = await Promise.race([loadASR(), skipped.then(()=>null)]); }
+    clearTimeout(skipT); cd0.remove(); if(my!==runToken) return;
+    if(ok==="skip" || (ok===true && !model && ASR.state!=="failed")){ S.micFailed = true; $("#modeBadge").textContent = "Ohne Worterkennung: Die Figur gibt nur das Tempo vor, es wird nichts ausgewertet."; $("#modeBadge").className = "modebadge off"; }
+    else if(!ok){ S.micFailed = true; toast("Das Mikrofon ist nicht freigegeben. Ich gebe jetzt das Tempo vor."); $("#modeBadge").textContent = "Mikrofon nicht freigegeben – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet. (iPad: Einstellungen → Apps → Safari → Mikrofon)"; $("#modeBadge").className = "modebadge off"; }
     else if(!model){ S.micFailed = true; toast("Die Worterkennung ist nicht verfügbar. Ich gebe jetzt das Tempo vor."); $("#modeBadge").textContent = "Worterkennung nicht verfügbar – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet."; $("#modeBadge").className = "modebadge off"; }
     else { F = new WordFollower(S.flat, model, Mic.sr); S.follow = F; micStart(d=>F.feed(d)); showMicChip(F); }
   }
@@ -938,9 +950,12 @@ const ASR_MODEL = "models/vosk-model-small-de-0.15.tar.gz";
 function asrNorm(s){ return (s||"").toLowerCase().replace(/[^a-zäöüß]/g,""); }
 function loadScript(src){ return new Promise((res,rej)=>{ const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = ()=>rej(new Error("Skript nicht ladbar: "+src)); document.head.appendChild(s); }); }
 async function prefetchWithProgress(url){
-  const r = await fetch(url); if(!r.ok || !r.body) return;
-  const total = +r.headers.get("content-length") || 46500000; const rd = r.body.getReader(); let got = 0;
-  for(;;){ const {done, value} = await rd.read(); if(done) break; got += value.length; ASR.progress = Math.min(0.99, got/total); updateAsrBadge(); }
+  try{
+    const r = await fetch(url); if(!r.ok) throw new Error("Modell nicht gefunden ("+r.status+")");
+    if(!r.body || !r.body.getReader){ await r.arrayBuffer(); return; }
+    const total = +r.headers.get("content-length") || 46500000; const rd = r.body.getReader(); let got = 0;
+    for(;;){ const res = await rd.read(); if(!res || res.done) break; got += res.value.length; ASR.progress = Math.min(0.99, got/total); updateAsrBadge(); }
+  }catch(e){ if(/nicht gefunden/.test(e.message)) throw e; }
 }
 let asrPromise = null;
 function loadASR(){
@@ -949,18 +964,29 @@ function loadASR(){
   asrPromise = (async ()=>{
     if(!window.Vosk) await loadScript("vendor/vosk/vosk.js");
     let first = true; try{ first = localStorage.getItem("lesebegleiter.asr") !== "ready"; }catch(e){}
-    if(first) await prefetchWithProgress(ASR_MODEL);          // fills the browser cache and shows progress
-    ASR.progress = 1; updateAsrBadge();
-    const model = await window.Vosk.createModel(ASR_MODEL);   // the library keeps the model on the device afterwards
+    // absolute address: the library resolves relative paths against the site root, which breaks under /lesebegleiter/
+    const url = new URL(ASR_MODEL, location.href).href;
+    if(first) await prefetchWithProgress(url);                // fills the browser cache and shows progress
+    ASR.progress = 1; ASR.state = "starting"; updateAsrBadge();
+    const model = new window.Vosk.Model(url);                 // the library keeps the model on the device afterwards
+    await new Promise((res, rej)=>{
+      const to = setTimeout(()=>rej(new Error("Die Worterkennung startet nicht (Zeitüberschreitung).")), 120000);
+      model.on("load", m=>{ clearTimeout(to); (m && m.result) ? res() : rej(new Error("Das Sprachmodell konnte nicht geladen werden.")); });
+      model.on("error", m=>{ clearTimeout(to); rej(new Error((m && m.error) || "Fehler in der Worterkennung.")); });
+    });
     ASR.model = model; ASR.state = "ready"; try{ localStorage.setItem("lesebegleiter.asr","ready"); }catch(e){}
     updateAsrBadge(); return model;
   })().catch(e=>{ ASR.state = "failed"; ASR.err = String(e && e.message || e); updateAsrBadge(); asrPromise = null; return null; });
   return asrPromise;
 }
+function asrStatusText(){
+  return {idle:"", loading:`Worterkennung wird geladen … ${Math.round(ASR.progress*100)} % (nur beim ersten Mal, ca. 46 MB – bitte im WLAN)`, starting:"Worterkennung wird gestartet …", ready:"Worterkennung bereit.", failed:"Worterkennung nicht verfügbar – die Figur gibt nur das Tempo vor." + (ASR.err ? " (" + ASR.err + ")" : "")}[ASR.state] || "";
+}
 function updateAsrBadge(){
   const el = document.getElementById("asrBadge"); if(!el) return;
-  const t = {idle:"", loading:`Worterkennung wird vorbereitet … ${Math.round(ASR.progress*100)} % (nur beim ersten Mal, ca. 46 MB)`, ready:"Worterkennung bereit.", failed:"Worterkennung nicht verfügbar – die Figur gibt nur das Tempo vor."}[ASR.state];
+  const t = asrStatusText();
   el.textContent = t; el.hidden = !t || ASR.state==="ready";
+  const w = document.getElementById("waitText"); if(w && w.dataset.kind==="asr") w.textContent = t || "Einen Moment …";
 }
 /* follows the words the child actually reads; noise, [unk] and other sentences do not move it */
 class WordFollower{
