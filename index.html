@@ -46,6 +46,9 @@ button{font:inherit;color:inherit}
 .brand-mark{width:34px;height:34px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
 .top-spacer{flex:1}
 .micchip{color:var(--ink)}
+.modebadge{font-size:14px;margin:8px 0 0;padding:6px 12px;border-radius:10px;display:inline-block}
+.modebadge.on{background:var(--leaf-soft);color:var(--ink)}
+.modebadge.off{background:var(--sun-soft);color:var(--ink)}
 .micchip .lvl{display:inline-block;width:46px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .micchip .lvl b{display:block;height:100%;width:0;background:var(--leaf);transition:width .08s}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -463,6 +466,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
       <button class="btn ghost small" id="btnQuit" type="button">Aufhören</button>
     </div>
     <p class="muted" id="modeHint" style="font-size:14px;margin:10px 0 0"></p>
+    <p class="modebadge" id="modeBadge"></p>
   </section>
 
   <!-- END -->
@@ -1105,6 +1109,7 @@ let store = loadStore() || {
   profiles:{}, custom:[], lastReport:"", lastCheck:null
 };
 if(store.config.mode==="dict") store.config.mode = "mic";
+if(!store.config.micMigrated){ store.config.mode = "mic"; store.config.micMigrated = true; saveStore(); }
 function allTexts(){ return TEXTS.concat(store.custom||[]); }
 function profile(){
   const k = store.config.kennung || "ohne-Kennung";
@@ -1519,6 +1524,8 @@ function startStep(){
   $("#modeHint").textContent = isCheck
     ? "Ich schaue nur zu und bin ganz leise. Lies so, wie du es geübt hast. Tippe auf „Start“, wenn du bereit bist."
     : micOn ? "Tippe auf „Start“ und lies laut vor. Ich höre zu und laufe mit dir mit." : "Tippe auf „Start“. Lies mit mir mit – ich zeige dir das Tempo.";
+  $("#modeBadge").textContent = micOn ? "Mikrofon an: Die Figur folgt deiner Stimme, danach wird ausgewertet." : (S.micFailed ? "Mikrofon nicht freigegeben – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet." : "Ohne Mikrofon: Die Figur gibt nur das Tempo vor, es wird nichts ausgewertet. (Lehrkraft → „Folgt der Stimme“)");
+  $("#modeBadge").className = "modebadge " + (micOn ? "on" : "off");
   if(isCheck){ figSpeak(["check"]); }
   else if(S.step>0 && st.kind==="pair"){ /* spoken in feedback */ }
   S.readStart = 0;
@@ -1544,7 +1551,7 @@ async function beginReading(){
   if(store.config.mode==="mic" && !S.micFailed){
     const ok = await micOpen(); if(my!==runToken) return;
     if(ok){ F = new Follower(S.flat, Mic.sr); S.follow = F; micStart(d=>F.feed(d)); showMicChip(F); }
-    else { S.micFailed = true; toast("Das Mikrofon ist nicht freigegeben. Ich gebe jetzt das Tempo vor."); }
+    else { S.micFailed = true; toast("Das Mikrofon ist nicht freigegeben. Ich gebe jetzt das Tempo vor."); $("#modeBadge").textContent = "Mikrofon nicht freigegeben – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet. (iPad: Einstellungen → Apps → Safari → Mikrofon)"; $("#modeBadge").className = "modebadge off"; }
   }
   // countdown
   const cd = document.createElement("div"); cd.className = "countdown"; $("#paper").appendChild(cd);
