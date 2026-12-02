@@ -44,6 +44,9 @@ button{font:inherit;color:inherit}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--f-head);font-size:22px;font-weight:600;letter-spacing:.2px}
 .brand-mark{width:34px;height:34px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
 .top-spacer{flex:1}
+.micchip{color:var(--ink)}
+.micchip .lvl{display:inline-block;width:46px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.micchip .lvl b{display:block;height:100%;width:0;background:var(--leaf);transition:width .08s}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
 
 /* buttons */
@@ -169,6 +172,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
 .pct.ok{color:var(--leaf)} .pct.no{color:var(--berry)}
 .evalitems{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .evalitems label{display:inline-flex;gap:6px;align-items:center;padding:4px 9px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:14.5px;cursor:pointer}
+.evalitems label.unsure{border-color:var(--sun)}
 .evalitems label:has(input:checked){border-color:var(--leaf);background:var(--leaf-soft)}
 .note{border-left:4px solid var(--sun);background:var(--sun-soft);padding:10px 14px;border-radius:0 12px 12px 0;font-size:15px}
 .toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:60;font-size:15px;max-width:calc(100% - 32px)}
@@ -230,6 +234,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
   <section class="screen" id="s-read" hidden>
     <div class="readbar">
       <div class="steps" id="steps" aria-label="Fortschritt"></div>
+      <span class="chip micchip" id="micChip" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Ich höre zu<i class="lvl"><b id="micLvl"></b></i></span>
       <span class="task" id="taskTxt"></span>
     </div>
     <div class="paper" id="paper">
@@ -272,8 +277,8 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
         <div class="field" id="stageWrap"><label for="fStage">Aktueller Kompetenzschritt</label><select id="fStage"></select><small>Wird nach einer bestandenen Überprüfung (je ≥ 80 %) automatisch erhöht.</small></div>
         <div class="field"><label for="fText">Lesetext</label><select id="fText"></select><small id="textHelp"></small></div>
         <div class="field"><span class="lbl">Wie bewegt sich die Figur?</span>
-          <div class="seg"><label><input type="radio" name="fMode" id="fModeT" value="tempo">Gibt das Tempo vor</label><label><input type="radio" name="fMode" id="fModeD" value="dict">Folgt der Stimme (Diktat)</label></div>
-          <small id="modeHelp">„Folgt der Stimme“ nutzt die Spracherkennung des Browsers (Chrome oder Claude-Desktop-App) und erkennt nur die Leseposition, keine Betonung oder Tonhöhe.</small></div>
+          <div class="seg"><label><input type="radio" name="fMode" id="fModeT" value="tempo">Gibt das Tempo vor</label><label><input type="radio" name="fMode" id="fModeD" value="mic">Folgt der Stimme (Mikrofon)</label></div>
+          <small id="modeHelp">„Folgt der Stimme“: Das iPad hört über das Mikrofon mit, die Figur läuft im Lesetempo des Kindes mit, und nach jedem Teil wird das Vorlesen automatisch ausgewertet (Pausen, Wortgruppen, Betonung, Tonhöhe, Tempo). Alles bleibt auf dem Gerät. Kopfhörer mit Mikrofon empfohlen.</small></div>
         <div class="field"><span class="lbl">Tempo der Figur</span>
           <div class="seg"><label><input type="radio" name="fTempo" value="60">langsam (60 W/min)</label><label><input type="radio" name="fTempo" value="80">mittel (80 W/min)</label><label><input type="radio" name="fTempo" value="100">flott (100 W/min)</label></div></div>
         <div class="field"><label for="fVoiceSel">Ersatzstimme (für Wörter, Hörbeispiele und falls eine KI-Stimme fehlt)</label>
@@ -326,6 +331,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
 const TEXTS = __TEXTS__;
 /*__FIGJS__*/
 /*__LINESJS__*/
+/*__PROSODYJS__*/
 const mini = (key, cls) => `<div class="mini ${cls||""}">${FIG_SVG[key]}</div>`;
 
 /* ---------- constants ---------- */
@@ -364,9 +370,10 @@ const KEY = "lesebegleiter.v1";
 function loadStore(){ try{ const s = JSON.parse(localStorage.getItem(KEY)||"null"); if(s && s.config) return s; }catch(e){} return null; }
 function saveStore(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
 let store = loadStore() || {
-  config:{kennung:"Lesekind-07", variant:"A", level:1, single:"pau", text:"auto", mode:"tempo", tempo:80, voice:true, marks:false, notes:""},
+  config:{kennung:"Lesekind-07", variant:"A", level:1, single:"pau", text:"auto", mode:"mic", tempo:80, voice:true, marks:false, notes:""},
   profiles:{}, custom:[], lastReport:"", lastCheck:null
 };
+if(store.config.mode==="dict") store.config.mode = "mic";
 function allTexts(){ return TEXTS.concat(store.custom||[]); }
 function profile(){
   const k = store.config.kennung || "ohne-Kennung";
@@ -633,9 +640,7 @@ function renderWords(stage, paras, opts={}){
 let S = null;          // current session
 let runToken = 0;      // cancels running animations
 let track = null;
-let dict = null;       // dictation namespace (null if unavailable)
-let dictState = "idle";
-function abortRun(){ runToken++; track?.destroy(); track = null; stopDictation(); hideHelp(); }
+function abortRun(){ runToken++; track?.destroy(); track = null; if(Mic.on) micStop(); hideMicChip(); hideHelp(); }
 
 function pickText(){
   const c = store.config, p = profile();
@@ -656,7 +661,7 @@ function buildSession(text){
   for(let k=1;k<idx.length;k++) steps.push({paras:[idx[k-1], idx[k]], kind:"pair"});
   const checkPara = (start+n < paras.length) ? start+n : idx[idx.length-1];
   return {text, paras, comps, steps, step:0, checkPara, startPara:start, nParas:n,
-    t0: Date.now(), log:{attempts:0, hints:{}, listen:0, why:0, help:[], stalls:[], wpm:[]}, figure:p.figure||"lion", quitEarly:false, checked:false, hintTurn:0};
+    t0: Date.now(), log:{attempts:0, hints:{}, listen:0, why:0, help:[], stalls:[], wpm:[], analysis:[], analysisFailed:0}, figure:p.figure||"lion", quitEarly:false, checked:false, hintTurn:0};
 }
 
 /* ---------- HOME ---------- */
@@ -670,7 +675,7 @@ function renderHome(){
     <dt>Förderart</dt><dd>${c.variant==="A" ? "A · Niveaustufe "+c.level : "B · nur "+esc(COMP[c.single].t)}</dd>
     <dt>Text</dt><dd>${esc(t ? t.title : "–")}</dd>
     <dt>Heute aktiv</dt><dd><span class="comp-pills">${ORDER.map(k=>`<span class="pill ${comps.includes(k)?"on":""}">${COMP[k].t.split(" /")[0]}</span>`).join("")}</span></dd>
-    <dt>Figur</dt><dd>${c.mode==="dict" ? "folgt der Stimme" : "gibt das Tempo vor ("+c.tempo+" W/min)"}</dd>`;
+    <dt>Figur</dt><dd>${c.mode==="mic" ? "folgt der Stimme (Mikrofon) und wertet aus" : "gibt das Tempo vor ("+c.tempo+" W/min)"}</dd>`;
 }
 $("#btnStart").addEventListener("click", ()=>{ stopSpeak(); renderPick(); show("pick"); });
 
@@ -779,11 +784,10 @@ function startStep(){
   track = new Track($("#readStage"), S.flat, S.figure, S.comps, {visual});
   setGo("start");
   $("#btnDone").hidden = true; $("#btnHold").hidden = true;
-  const dictOn = store.config.mode==="dict" && dict;
+  const micOn = store.config.mode==="mic" && !S.micFailed;
   $("#modeHint").textContent = isCheck
     ? "Ich schaue nur zu und bin ganz leise. Lies so, wie du es geübt hast. Tippe auf „Start“, wenn du bereit bist."
-    : dictOn ? "Tippe auf „Start“ und lies laut. Ich folge deiner Stimme." : "Tippe auf „Start“. Lies mit mir mit – ich zeige dir das Tempo.";
-  if(store.config.mode==="dict" && !dict) $("#modeHint").textContent += " (Spracherkennung ist hier nicht verfügbar, darum gebe ich das Tempo vor.)";
+    : micOn ? "Tippe auf „Start“ und lies laut vor. Ich höre zu und laufe mit dir mit." : "Tippe auf „Start“. Lies mit mir mit – ich zeige dir das Tempo.";
   if(isCheck){ figSpeak(["check"]); }
   else if(S.step>0 && st.kind==="pair"){ /* spoken in feedback */ }
   S.readStart = 0;
@@ -805,13 +809,19 @@ async function beginReading(){
   const isCheck = S.cur.kind==="check";
   setGo("hidden"); S.hold = false; $("#btnHold").textContent = "Kurz anhalten";
   S.log.attempts++; S.stallWords = [];
+  let F = null;
+  if(store.config.mode==="mic" && !S.micFailed){
+    const ok = await micOpen(); if(my!==runToken) return;
+    if(ok){ F = new Follower(S.flat, Mic.sr); S.follow = F; micStart(d=>F.feed(d)); showMicChip(F); }
+    else { S.micFailed = true; toast("Das Mikrofon ist nicht freigegeben. Ich gebe jetzt das Tempo vor."); }
+  }
   // countdown
   const cd = document.createElement("div"); cd.className = "countdown"; $("#paper").appendChild(cd);
   for(const n of ["3","2","1"]){ cd.textContent = n; await sleep(650); if(my!==runToken){ cd.remove(); return; } }
   cd.remove();
   S.readStart = Date.now();
   $("#btnDone").hidden = false;
-  if(store.config.mode==="dict" && dict){ startDictation(my); return; }
+  if(F){ F.started = true; startFollow(my, F); return; }
   if(isCheck){ return; }            // during the check nothing moves; child taps "Fertig gelesen"
   $("#btnHold").hidden = false;
   await runTempo(my);
@@ -839,46 +849,95 @@ async function runTempo(my){
   finishReading();
 }
 
-/* --- dictation: the figure follows the child's voice --- */
-let heardFinal = "";
-async function startDictation(my){
-  heardFinal = ""; S.dIdx = -1; S.lastProgress = Date.now();
-  try{ await dict.start(); }
-  catch(e){
-    toast(e && e.code==="not_granted" ? "Das Mikrofon ist nicht freigegeben. Ich gebe jetzt das Tempo vor." : "Spracherkennung startet nicht. Ich gebe das Tempo vor.");
-    $("#btnHold").hidden = false; await runTempo(my); return;
-  }
-  stallLoop(my);
+/* --- microphone (Safari/iPad: AudioContext + ScriptProcessor); the recording stays on the device --- */
+const Mic = {ctx:null, stream:null, src:null, proc:null, on:false, chunks:[], sr:48000, onData:null};
+async function micOpen(){
+  if(Mic.stream) return true;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+  try{
+    Mic.ctx = Mic.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    await Mic.ctx.resume();
+    Mic.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:1}});
+  }catch(e){ return false; }
+  Mic.sr = Mic.ctx.sampleRate;
+  Mic.src = Mic.ctx.createMediaStreamSource(Mic.stream);
+  Mic.proc = Mic.ctx.createScriptProcessor(2048, 1, 1);
+  const mute = Mic.ctx.createGain(); mute.gain.value = 0;
+  Mic.src.connect(Mic.proc); Mic.proc.connect(mute); mute.connect(Mic.ctx.destination);
+  Mic.proc.onaudioprocess = e=>{ if(!Mic.on) return; const d = new Float32Array(e.inputBuffer.getChannelData(0)); Mic.chunks.push(d); if(Mic.onData) Mic.onData(d); };
+  return true;
 }
-function stopDictation(){ if(dict && dictState==="listening"){ dict.stop().catch(()=>{}); } }
-function onHeard(text){
-  if(!S || !S.flat || !track) return;
-  const heard = (text||"").split(/\s+/).map(norm).filter(Boolean);
-  if(!heard.length) return;
-  const W = S.flat.map(w=>norm(w.text)); const cur = S.dIdx;
-  let best = -1;
-  const last = heard[heard.length-1], prev = heard[heard.length-2];
-  for(let j=cur+1; j<Math.min(W.length, cur+9); j++){
-    if(W[j]===last && (j===0 || !prev || W[j-1]===prev || j===cur+1)) best = j;
-  }
-  if(best < 0){ // loose match on prefix (long words are often split)
-    for(let j=cur+1; j<Math.min(W.length, cur+4); j++){ if(last.length>=4 && W[j].startsWith(last.slice(0,4))) { best = j; break; } }
-  }
-  if(best > cur) advanceTo(best);
+function micStart(onData){ Mic.chunks = []; Mic.onData = onData; Mic.on = true; }
+function micStop(){
+  Mic.on = false; Mic.onData = null;
+  const len = Mic.chunks.reduce((s,c)=>s+c.length,0), all = new Float32Array(len); let o = 0;
+  for(const c of Mic.chunks){ all.set(c,o); o += c.length; }
+  Mic.chunks = []; return all;
 }
-async function advanceTo(target){
-  const my = runToken;
-  while(S.dIdx < target){
+function micClose(){ Mic.on = false; try{ Mic.proc && Mic.proc.disconnect(); Mic.src && Mic.src.disconnect(); Mic.stream && Mic.stream.getTracks().forEach(t=>t.stop()); }catch(e){} Mic.stream = null; }
+let micLvlTimer = 0;
+function showMicChip(F){ $("#micChip").hidden = false; clearInterval(micLvlTimer); micLvlTimer = setInterval(()=>{ $("#micLvl").style.width = Math.round((F.level||0)*100)+"%"; }, 80); }
+function hideMicChip(){ clearInterval(micLvlTimer); $("#micChip").hidden = true; }
+
+/* --- live following: syllable nuclei (loudness peaks) move the figure syllable by syllable --- */
+class Follower{
+  constructor(words, sr){
+    this.words = words; this.hop = Math.round(sr*0.01); this.acc = 0; this.e = 0;
+    this.db = []; this.dbs = []; this.n = 0; this.calib = []; this.floor = null; this.peak = -100; this.level = 0;
+    this.S = []; words.forEach((w,i)=>{ const k = ProsodyCore.syllables(w.text); for(let s=0;s<k;s++) this.S.push({w:i, first:s===0, last:s===k-1}); });
+    this.boundaries = []; this.S.forEach((s,x)=>{ if(s.first && x>0 && words[this.S[x-1].w].pause >= 0.5) this.boundaries.push(x); });
+    this.k = -1; this.lastNuc = -100; this.sil = 0; this.started = false; this.cb = {};
+  }
+  feed(d){ for(let j=0;j<d.length;j++){ const v = d[j]; this.e += v*v; if(++this.acc >= this.hop){ this.frame(10*Math.log10(this.e/this.hop + 1e-10)); this.acc = 0; this.e = 0; } } }
+  frame(v){
+    const i = this.n++; this.db[i] = v;
+    const sm = i >= 4 ? (this.db[i]+this.db[i-1]+this.db[i-2]+this.db[i-3]+this.db[i-4])/5 : v;
+    this.dbs[i] = sm;
+    if(!this.started){ this.calib.push(sm); return; }               // countdown: learn the room's noise floor
+    if(this.floor === null){ const a = this.calib.slice(10).sort((x,y)=>x-y); this.floor = a.length ? a[Math.floor(a.length/2)] : sm; }
+    this.peak = Math.max(this.peak - 0.02, sm);
+    const thr = this.floor + Math.max(9, 0.3*(this.peak - this.floor));
+    this.level = Math.max(0, Math.min(1, (sm - this.floor)/30));
+    if(sm > thr){ this.sil = 0; } else { this.sil++; if(this.sil===25 || this.sil===120 || this.sil===400) this.cb.silence && this.cb.silence(this.sil*10); }
+    const c = i - 3; if(c < 3) return;
+    const D = this.dbs, x = D[c];
+    if(x < thr + 2) return;
+    for(let j=c-3;j<=c+3;j++){ if(j!==c && D[j] > x) return; }
+    if(c - this.lastNuc < 9) return;
+    if(this.lastNuc >= 0){ let dip = Infinity; for(let j=this.lastNuc;j<=c;j++) dip = Math.min(dip, D[j]); if(Math.min(D[this.lastNuc], x) - dip < 1.5) return; }
+    this.lastNuc = c; this.cb.nucleus && this.cb.nucleus();
+  }
+}
+function startFollow(my, F){
+  const W = S.flat, comps = S.comps, vis = !!(track && track.visual);
+  S.dIdx = -1; S.lastProgress = Date.now();
+  const sitHere = wi=>{ if(vis && W[wi].pause && comps.includes("pau")){ track.setMoving(false); track.fig && track.fig.classList.add("sit"); } };
+  const showWord = wi=>{
+    if(wi===S.dIdx) return; S.dIdx = wi;
+    if(!vis) return;
+    track.fig && track.fig.classList.remove("sit"); track.setMoving(true); track.place(wi, 140); track.mark(wi); track.ensureVisible(wi);
+    clearTimeout(F.stopT); F.stopT = setTimeout(()=>{ if(my===runToken && track) track.setMoving(false); }, 700);
+  };
+  F.cb.nucleus = ()=>{
     if(my!==runToken) return;
-    S.dIdx++;
-    const i = S.dIdx, w = S.flat[i];
-    if(track.visual){ track.setMoving(true); track.place(i, 260); track.mark(i); track.ensureVisible(i); track.events(i); }
     S.lastProgress = Date.now(); hideHelp();
-    if(track.visual && w.pause && S.comps.includes("pau")) { track.sit(500); }
-    await sleep(120);
-  }
-  if(track) track.setMoving(false);
-  if(S.dIdx >= S.flat.length-1){ setTimeout(()=>{ if(my===runToken) finishReading(); }, 1200); }
+    if(F.k < F.S.length-1) F.k++;
+    const s = F.S[F.k]; showWord(s.w);
+    if(s.last){
+      clearTimeout(F.sitT); F.sitT = setTimeout(()=>{ if(my===runToken && S.dIdx===s.w) sitHere(s.w); }, 280);
+      if(vis && s.w+1 < W.length) track.cue(s.w+1, 0, 0, 120);   // next word: rising/falling voice and emphasis a moment early
+    }
+    if(F.k >= F.S.length-1) F.atEnd = true;
+  };
+  F.cb.silence = ms=>{
+    if(my!==runToken) return;
+    if(ms===250){   // a pause near a sentence end: snap back onto the text at that || boundary
+      const b = F.boundaries.find(b=>b >= F.k-3 && b <= F.k+4);
+      if(b!==undefined && b-1!==F.k){ F.k = b-1; const s = F.S[F.k]; showWord(s.w); sitHere(s.w); }
+    }
+    if(F.atEnd && ms >= 1200) finishReading();
+  };
+  stallLoop(my);
 }
 async function stallLoop(my){
   while(my===runToken){
@@ -937,12 +996,66 @@ $("#readStage").addEventListener("click", e=>{
 /* --- after a reading attempt --- */
 function finishReading(){
   if(!S || !S.cur) return;
-  const my = ++runToken; stopDictation(); hideHelp();
-  track?.setMoving(false);
+  const my = ++runToken; hideHelp();
+  if(track){ track.setMoving(false); track.fig && track.fig.classList.remove("sit"); }
   $("#btnDone").hidden = true; $("#btnHold").hidden = true;
-  if(S.readStart){ const mins = (Date.now()-S.readStart)/60000; if(mins>0.05 && store.config.mode==="dict" && dict && S.dIdx>=S.flat.length*0.8) S.log.wpm.push(Math.round(S.flat.length/mins)); }
-  if(S.cur.kind==="check"){ S.checked = true; endSession(false); return; }
-  showFeedback();
+  const samples = Mic.on ? micStop() : null; hideMicChip();
+  const isCheck = S.cur.kind==="check";
+  if(samples && samples.length > Mic.sr*1.5){
+    if(!isCheck) openOverlay(`<div class="talk">${mini(S.figure)}<div class="bubble"><p>${esc(lineText("listen_wait"))}</p></div></div>`);
+    setTimeout(()=>{
+      if(my!==runToken || !S) return;
+      let R = null;
+      try{ R = ProsodyCore.run(samples, Mic.sr, S.flat, ProsodyCore.loadParams()); }catch(e){ R = null; }
+      if(R && !R.error){
+        R.sum = summarizeAnalysis(R);
+        S.log.analysis.push({kind:S.cur.kind, parts:S.cur.paras.map(x=>x+1), per:R.sum.per, stalls:R.stalls.map(s=>S.flat[s.word] ? S.flat[s.word].text : ""), wpm:Math.round(R.wpm)});
+        S.log.wpm.push(Math.round(R.wpm));
+        R.stalls.forEach(s=>{ const w = S.flat[s.word]; if(w) S.log.stalls.push(w.text); });
+      } else S.log.analysisFailed++;
+      const ok = R && !R.error;
+      if(isCheck){ S.checked = true; S.checkAuto = ok ? {items:R.items.map(it=>({comp:it.comp, label:it.label, status:it.status, value:it.value})), per:R.sum.per} : null; endSession(false); return; }
+      closeOverlay(true); showFeedback(ok ? R : null);
+    }, 60);
+    return;
+  }
+  if(isCheck){ S.checked = true; endSession(false); return; }
+  showFeedback(null);
+}
+function summarizeAnalysis(R){
+  const per = {};
+  for(const c of ORDER){
+    const its = R.items.filter(it=>it.comp===c && (it.status==="ok" || it.status==="no"));
+    if(its.length){ const ok = its.filter(it=>it.status==="ok").length; per[c] = {ok, n:its.length, pct:Math.round(ok/its.length*100)}; }
+  }
+  return {per};
+}
+function sentenceOfFlat(k){
+  const W = S.flat; let a = k; while(a>0 && !(W[a-1].pause>=0.5)) a--;
+  let b = k; while(b<W.length-1 && !(W[b].pause>=0.5)) b++;
+  return W.slice(a,b+1).map(w=>w.text).join(" ");
+}
+/* feedback that fits what the child actually did (from the automatic analysis) */
+function analysisFeedback(R){
+  const per = R.sum.per, comps = S.comps.filter(c=>per[c]);
+  if(!comps.length) return null;
+  let focus = null, worst = 2;
+  for(const c of comps){ const r = per[c].ok/per[c].n; if(r < worst - 1e-9){ worst = r; focus = c; } }
+  const allGood = comps.every(c=>per[c].ok/per[c].n >= 0.8);
+  const overall = comps.reduce((a,c)=>a+per[c].ok,0) / comps.reduce((a,c)=>a+per[c].n,0);
+  const praise = allGood ? "praise_great" : overall >= 0.6 ? "praise_most" : praiseKey();
+  if(worst >= 1) return {comp:chooseFocus(), ex:null, spot:"", praise, hint:"hint_keep", issue:false};
+  const W = S.flat, newFrom = W.length - S.paras[S.cur.paras[S.cur.paras.length-1]].words.length;
+  const bad = R.items.filter(it=>it.comp===focus && it.status==="no");
+  const it = bad.find(b=>b.word >= newFrom) || bad[0], w = W[it.word];
+  let ex, spot, hint;
+  if(focus==="pau"){ ex = {i:it.word, word:w.text, move:"pause"}; spot = `Nach „${w.text}“ fehlte die Pause.`; hint = "hint_pause"; }
+  else if(focus==="phr"){ const idx = W.map((x,k)=>k).filter(k=>W[k].unit===w.unit); ex = {i:idx[0], word:idx.map(k=>W[k].text).join(" "), move:"walk", unitIdx:idx}; spot = `Bei „${ex.word}“ hast du mittendrin eine Pause gemacht.`; hint = "hint_walk"; }
+  else if(focus==="emph"){ ex = {i:it.word, word:w.text, move:"emph"}; spot = `„${w.text}“ darf stärker klingen.`; hint = "hint_emph"; }
+  else if(focus==="into"){ ex = {i:it.word, word:w.text, move:w.tone, sentence:sentenceOfFlat(it.word)};
+    spot = w.tone==="up" ? `Bei „${w.text}“ sollte deine Stimme nach oben gehen.` : w.tone==="down" ? `Bei „${w.text}“ sollte deine Stimme nach unten gehen.` : `Bei „${w.text}“ geht die Stimme erst hoch und dann runter.`; hint = "hint_" + w.tone; }
+  else { const fast = (it.num || 0) > ProsodyCore.loadParams().rateMax; ex = {i:it.word, word:w.text, move:"walk"}; spot = `Der Satz ab „${w.text}“ war ziemlich ${fast ? "schnell" : "langsam"}.`; hint = "hint_tempo"; }
+  return {comp:focus, ex, spot, praise, hint, issue:true};
 }
 
 /* pick a concrete spot in the newest part for the hint */
@@ -973,7 +1086,7 @@ function sentenceAround(W, k){
 }
 function praiseKey(){
   const stalls = S.stallWords?.length || 0;
-  if(store.config.mode==="dict" && dict && S.dIdx >= S.flat.length*0.9) return stalls ? "praise_hard" : "praise_full";
+  if(S.follow && S.follow.atEnd) return stalls ? "praise_hard" : "praise_full";
   return "praise_" + (S.log.attempts % 3);
 }
 function chooseFocus(){
@@ -1002,26 +1115,28 @@ function showWhy(comp, ex){
   b.innerHTML = (ln ? `<b>${esc(ln)}:</b> ` : "") + esc(lineText(k, S.figure));
   figSpeak([k]); $("#fWhy").disabled = true;
 }
-function showFeedback(){
-  const comp = chooseFocus(); const ex = pickExample(comp);
-  S.log.hints[comp] = (S.log.hints[comp]||0) + 1;
+function showFeedback(R){
+  const A = R ? analysisFeedback(R) : null;
+  let comp, ex, hintK, praiseK, spot;
+  if(A){ ({comp, ex} = A); hintK = A.hint; praiseK = A.praise; spot = A.spot; if(A.issue) S.log.hints[comp] = (S.log.hints[comp]||0) + 1; }
+  else { comp = chooseFocus(); ex = pickExample(comp); hintK = hintKey(comp, ex); praiseK = praiseKey(); spot = exampleLine(comp, ex); S.log.hints[comp] = (S.log.hints[comp]||0) + 1; }
   const last = S.step >= S.steps.length - 1;
   const timeUp = (Date.now() - S.t0) > 20*60000;
-  const keys = [praiseKey(), hintKey(comp, ex), (last || timeUp) ? "next_alone" : "next_again"];
+  const keys = [praiseK, hintK, (last || timeUp) ? "next_alone" : "next_again"];
   const L = FIG_LINES(S.figure);
-  const msg = `${L[keys[0]]} ${L[keys[1]]}`, next = L[keys[2]], exLn = exampleLine(comp, ex);
+  const msg = `${L[keys[0]]} ${L[keys[1]]}`, next = L[keys[2]], exLn = spot;
   S.fb = {comp, ex, msg, next, exLn, keys};
   openOverlay(`
     <div class="talk">${mini(S.figure)}<div class="bubble"><p>${esc(msg)}</p>${exLn ? `<p class="exline">${esc(exLn)}</p>` : ""}<p class="muted" style="font-size:17px">${esc(next)}</p><p id="whyBox" hidden style="font-size:18px"></p></div></div>
     <div class="row" style="margin-top:16px">
-      <button class="btn soft" id="fShow" type="button">${ICON('<path d="M8 5v14l11-7z"/>',true)}Zeig es mir</button>
+      ${ex ? `<button class="btn soft" id="fShow" type="button">${ICON('<path d="M8 5v14l11-7z"/>',true)}Zeig es mir</button>` : ""}
       <button class="btn soft" id="fListen" type="button">${ICON('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>')}Hörbeispiel</button>
       <button class="btn ghost" id="fWhy" type="button">Warum?</button>
       <span class="top-spacer"></span>
       <button class="btn big" id="fNext" type="button">Weiter</button>
     </div>`);
   figSpeak(keys);
-  $("#fShow").onclick = ()=>{ closeOverlay(true); demoSpot(comp, ex).then(()=>reopenFeedback()); };
+  if($("#fShow")) $("#fShow").onclick = ()=>{ closeOverlay(true); demoSpot(comp, ex).then(()=>reopenFeedback()); };
   $("#fListen").onclick = ()=>{ S.log.listen++; closeOverlay(true); listenExample().then(()=>reopenFeedback()); };
   $("#fWhy").onclick = ()=>showWhy(comp, ex);
   $("#fNext").onclick = ()=>{ closeOverlay(); stopSpeak(); nextStep(timeUp); };
@@ -1030,10 +1145,10 @@ function reopenFeedback(){
   if(!S?.fb) return; const {comp, ex, msg, next, exLn} = S.fb;
   openOverlay(`
     <div class="talk">${mini(S.figure)}<div class="bubble"><p>${esc(msg)}</p>${exLn ? `<p class="exline">${esc(exLn)}</p>` : ""}<p class="muted" style="font-size:17px">${esc(next)}</p></div></div>
-    <div class="row" style="margin-top:16px"><button class="btn soft" id="fShow" type="button">Nochmal zeigen</button><button class="btn soft" id="fListen" type="button">Hörbeispiel</button><button class="btn ghost" id="fWhy" type="button">Warum?</button><span class="top-spacer"></span><button class="btn big" id="fNext" type="button">Weiter</button></div>
+    <div class="row" style="margin-top:16px">${ex ? `<button class="btn soft" id="fShow" type="button">Nochmal zeigen</button>` : ""}<button class="btn soft" id="fListen" type="button">Hörbeispiel</button><button class="btn ghost" id="fWhy" type="button">Warum?</button><span class="top-spacer"></span><button class="btn big" id="fNext" type="button">Weiter</button></div>
     <p id="whyBox" hidden style="font-size:18px;margin:12px 0 0"></p>`);
   const timeUp = (Date.now() - S.t0) > 20*60000;
-  $("#fShow").onclick = ()=>{ closeOverlay(true); demoSpot(comp, ex).then(()=>reopenFeedback()); };
+  if($("#fShow")) $("#fShow").onclick = ()=>{ closeOverlay(true); demoSpot(comp, ex).then(()=>reopenFeedback()); };
   $("#fListen").onclick = ()=>{ S.log.listen++; closeOverlay(true); listenExample().then(()=>reopenFeedback()); };
   $("#fWhy").onclick = ()=>showWhy(comp, ex);
   $("#fNext").onclick = ()=>{ closeOverlay(); stopSpeak(); nextStep(timeUp); };
@@ -1185,7 +1300,7 @@ function closeOverlay(keepSpeech){ $("#ov").hidden = true; if(!keepSpeech) stopS
 
 /* ---------- END + REPORT ---------- */
 function endSession(early){
-  abortRun(); stopTimer();
+  abortRun(); stopTimer(); micClose();
   const p = profile();
   const reached = S.startPara + (early ? Math.max(0, S.step) : S.nParas);
   if(!early && reached >= S.paras.length - 1){ if(!p.done.includes(S.text.title)) p.done.push(S.text.title); p.progress[S.text.title] = 0; }
@@ -1193,7 +1308,7 @@ function endSession(early){
   p.sessions = (p.sessions||0) + 1;
   const report = buildReport(early);
   store.lastReport = report;
-  store.lastCheck = (!early && S.checked) ? {kennung:store.config.kennung, title:S.text.title, para:S.checkPara, comps:S.comps, levelKey:stageKey(), variant:store.config.variant, date:new Date().toISOString(), saved:false} : null;
+  store.lastCheck = (!early && S.checked) ? {kennung:store.config.kennung, title:S.text.title, para:S.checkPara, comps:S.comps, levelKey:stageKey(), variant:store.config.variant, date:new Date().toISOString(), saved:false, auto:S.checkAuto||null} : null;
   p.history.push({date:new Date().toISOString(), text:S.text.title, comps:S.comps, early});
   saveStore();
   const F = FIGS[S.figure];
@@ -1210,7 +1325,9 @@ function buildReport(early){
   const mins = Math.max(1, Math.round((Date.now()-S.t0)/60000));
   const parts = `Teil ${S.startPara+1}–${S.startPara+S.nParas}` + (S.checked ? `, Überprüfung an Teil ${S.checkPara+1}` : "");
   const hints = Object.entries(L.hints).map(([k,v])=>`${COMP[k].t} ${v}×`).join(", ") || "keine";
-  const wpm = L.wpm.length ? Math.round(L.wpm.reduce((a,b)=>a+b,0)/L.wpm.length)+" Wörter/Minute (aus der Spracherkennung, nur Leseposition)" : "nicht gemessen (Figur gab das Tempo vor)";
+  const wpm = L.wpm.length ? Math.round(L.wpm.reduce((a,b)=>a+b,0)/L.wpm.length)+" Wörter/Minute (aus der Aufnahme)" : "nicht gemessen (Figur gab das Tempo vor)";
+  const short = {phr:"Phrasierung", pau:"Pausen", emph:"Betonung", into:"Stimmführung", tempo:"Tempo"};
+  const anaLines = L.analysis.map((a,k)=>`  ${a.kind==="check" ? "Überprüfung" : "Versuch "+(k+1)} (Teil ${a.parts.join("+")}): ` + (Object.entries(a.per).map(([c,v])=>`${short[c]} ${v.pct} %`).join(", ") || "keine wertbaren Stellen") + (a.stalls.length ? ` · Stockungen vor: ${a.stalls.join(", ")}` : ""));
   const help = L.help.length ? L.help.join(", ") : "keine";
   const stalls = L.stalls.length ? L.stalls.join(", ") : "keine";
   const rec = [];
@@ -1224,13 +1341,14 @@ function buildReport(early){
 `Kennung: ${c.kennung}   Datum: ${new Date().toLocaleDateString("de-DE")}   Dauer: ca. ${mins} Min.`,
 `Förderart: ${c.variant==="A" ? "Variante A, Niveaustufe "+c.level : "Variante B, Einzelkompetenz "+COMP[c.single].t}`,
 `Aktive Teilkompetenzen: ${S.comps.map(k=>COMP[k].t).join(", ")}`,
-`Figur: ${FIGS[S.figure].name} (${FIGS[S.figure].kind})   Modus: ${c.mode==="dict" && dict ? "Figur folgt der Stimme" : "Figur gibt Tempo vor ("+c.tempo+" W/min)"}`,
+`Figur: ${FIGS[S.figure].name} (${FIGS[S.figure].kind})   Modus: ${c.mode==="mic" && !S.micFailed ? "Figur folgt der Stimme (Mikrofon), automatische Auswertung" : "Figur gibt Tempo vor ("+c.tempo+" W/min)"}${S.micFailed ? " – Mikrofon nicht freigegeben" : ""}`,
 `Text: „${S.text.title}“ (${parts})`,
 ``,
 `Leseversuche: ${L.attempts}${early ? " (vorzeitig beendet)" : ""}`,
 `Hinweise der Figur: ${hints}`,
 `Hörbeispiel genutzt: ${L.listen}×   „Warum?“ genutzt: ${L.why}×`,
 `Lesetempo: ${wpm}`,
+...(anaLines.length ? [``, `Automatische Auswertung (vorläufige Grenzwerte, bitte stichprobenartig prüfen):`, ...anaLines] : []),
 ``,
 `Erlesen (getrennt von Prosodie erfasst):`,
 `  Wörter vorlesen lassen: ${help}`,
@@ -1239,13 +1357,13 @@ function buildReport(early){
 `Empfehlung:`, ...rec.map(r=>"  · "+r),
 c.notes ? `\nHinweise der Lehrkraft: ${c.notes}` : ``,
 ``,
-`Hinweis zur Auswertung: Diese Version erkennt Betonung, Pausenlängen und Tonhöhe des Kindes nicht automatisch. Die 80-%-Bewertung erfolgt über die Checkliste der Lehrkraft.`
+(c.mode==="mic" && !S.micFailed) ? `Hinweis zur Auswertung: Die automatische Auswertung misst Pausen, Lautstärke, Tonhöhe und Silbentempo und vergleicht sie mit den Markierungen. Unsichere Stellen werden nicht gewertet. Die Freischaltung erfolgt erst nach Bestätigung durch die Lehrkraft.` : `Hinweis zur Auswertung: Ohne Mikrofon gibt es keine automatische Auswertung. Die 80-%-Bewertung erfolgt über die Checkliste der Lehrkraft.`
   ].join("\n");
 }
 $("#btnEndTeacher").addEventListener("click", ()=>show("teacher"));
 
 /* ---------- TEACHER ---------- */
-$("#btnTeacher").addEventListener("click", ()=>{ if(S && !$("#s-read").hidden){ S.hold = true; } abortRun(); stopSpeak(); stopTimer(); S = null; show("teacher"); });
+$("#btnTeacher").addEventListener("click", ()=>{ if(S && !$("#s-read").hidden){ S.hold = true; } abortRun(); micClose(); stopSpeak(); stopTimer(); S = null; show("teacher"); });
 function renderTeacher(){
   const c = store.config;
   $("#fKennung").value = c.kennung;
@@ -1261,7 +1379,6 @@ function renderTeacher(){
   syncTeacherForm();
   renderEval(); renderProfile();
   $("#reportBox").textContent = store.lastReport || "Noch keine Sitzung auf diesem Gerät.";
-  if(!dict) $("#modeHelp").textContent = "„Folgt der Stimme“ ist hier gerade nicht verfügbar (nur Chrome oder die Claude-Desktop-App). Die Figur gibt dann das Tempo vor.";
 }
 function renderVoiceSelect(){
   const sel = document.getElementById("fVoiceSel"); if(!sel) return;
@@ -1340,22 +1457,25 @@ function renderEval(){
   const t = allTexts().find(x=>x.title===ck.title); if(!t){ box.textContent = "Text nicht gefunden."; return; }
   let unit = 0; let words = [];
   t.paras.forEach((src,k)=>{ const r = parsePara(src, unit); unit = r.nextUnit; if(k===ck.para) words = r.words; });
-  const items = checkItems(words, ck.comps);
+  const items = {};
+  if(ck.auto){ for(const it of ck.auto.items){ if(!ck.comps.includes(it.comp)) continue; (items[it.comp] = items[it.comp] || []).push({label:it.label, on:it.status==="ok", off:it.status==="skip", note:it.status==="unsure" ? "unsicher" : it.status==="skip" ? "Stockung, nicht gewertet" : it.value}); } }
+  else { const ci = checkItems(words, ck.comps); for(const k in ci) items[k] = ci[k].map(label=>({label, on:false, off:false, note:""})); }
   box.innerHTML = `<p style="margin:0 0 10px">${esc(ck.kennung)} · „${esc(ck.title)}“, Teil ${ck.para+1}. Haken Sie an, was das Kind angemessen umgesetzt hat. Freigeschaltet wird, wenn jede Teilkompetenz mindestens 80 % erreicht.</p>
+    ${ck.auto ? `<p class="note" style="margin:0 0 10px;border-left-color:var(--accent);background:var(--accent-soft)">Die Haken hat die automatische Auswertung gesetzt. Bitte prüfen und korrigieren; erst Ihr „Bewertung speichern“ schaltet frei. Gelb: unsicher – bitte selbst entscheiden.</p>` : ""}
     <p class="note" style="margin:0 0 12px">${esc(t.paras[ck.para].replace(/\*\*/g,""))}</p>
     ${ck.comps.map(k=>`<div class="evalgrp" data-k="${k}"><h3>${COMP[k].t}<span class="pct" data-pct="${k}">0 %</span></h3>
-      <div class="evalitems">${(items[k]||[]).map((it,j)=>`<label><input type="checkbox" data-k="${k}" id="ev-${k}-${j}">${esc(it)}</label>`).join("") || '<span class="muted">Keine Stelle in diesem Teil.</span>'}</div>
+      <div class="evalitems">${(items[k]||[]).map((it,j)=>`<label class="${it.note==="unsicher"?"unsure":""}" title="${esc(it.note||"")}"><input type="checkbox" data-k="${k}" id="ev-${k}-${j}" ${it.on?"checked":""} ${it.off?"disabled":""}>${esc(it.label)}${it.note?` <small class="muted">· ${esc(it.note)}</small>`:""}</label>`).join("") || '<span class="muted">Keine Stelle in diesem Teil.</span>'}</div>
       <div class="row" style="margin-top:8px"><button class="btn ghost small" type="button" data-all="${k}">Alle angemessen</button></div></div>`).join("")}
     <div class="row"><button class="btn" id="btnEvalSave" type="button" ${ck.saved?"disabled":""}>${ck.saved?"Bewertung gespeichert":"Bewertung speichern"}</button><span id="evalResult" class="muted" style="font-size:15px"></span></div>`;
   const upd = ()=>{
     ck.comps.forEach(k=>{
-      const all = box.querySelectorAll(`input[data-k="${k}"]`); const on = box.querySelectorAll(`input[data-k="${k}"]:checked`);
+      const all = box.querySelectorAll(`input[data-k="${k}"]:not([disabled])`); const on = box.querySelectorAll(`input[data-k="${k}"]:checked:not([disabled])`);
       const pct = all.length ? Math.round(on.length/all.length*100) : 100;
       const el = box.querySelector(`[data-pct="${k}"]`); el.textContent = pct+" %"; el.className = "pct "+(pct>=80?"ok":"no"); el.dataset.v = pct;
     });
   };
   box.onchange = upd;
-  box.querySelectorAll("[data-all]").forEach(b=>b.onclick = ()=>{ box.querySelectorAll(`input[data-k="${b.dataset.all}"]`).forEach(i=>i.checked = true); upd(); });
+  box.querySelectorAll("[data-all]").forEach(b=>b.onclick = ()=>{ box.querySelectorAll(`input[data-k="${b.dataset.all}"]:not([disabled])`).forEach(i=>i.checked = true); upd(); });
   upd();
   $("#btnEvalSave").onclick = ()=>{
     const res = {}; ck.comps.forEach(k=>res[k] = +box.querySelector(`[data-pct="${k}"]`).dataset.v);
@@ -1388,19 +1508,7 @@ $("#btnAddText").addEventListener("click", ()=>{
   syncTeacherForm();
 });
 
-/* ---------- capabilities: dictation (optional) ---------- */
-(async ()=>{
-  try{
-    if(!window.claude || !window.claude.use) return;
-    const d = await window.claude.use("dictation");
-    if(!d) return;
-    dict = d;
-    d.onPartial(({text})=>onHeard(heardFinal+" "+text));
-    d.onFinal(({text})=>{ heardFinal += " "+text; onHeard(heardFinal); });
-    d.onState(({state})=>{ dictState = state; });
-    if(!$("#s-teacher").hidden) renderTeacher();
-  }catch(e){}
-})();
+
 
 window.addEventListener("resize", ()=>{ if(track && track.idx>=0) track.place(track.idx,0); });
 show("home");

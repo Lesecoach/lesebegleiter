@@ -17,7 +17,8 @@ Phrasierung, Pausen, Betonung, Stimmführung und Lesetempo sichtbar macht.
 | `src/figures.js` | Die sechs Figuren als SVG aus Einzelteilen (Beine mit Kniegelenk, Flügel, Räder …) |
 | `src/figures.css` | Gelenke und Bewegungen: Laufen, Betonung, steigende/fallende Stimme, Pause |
 | `src/figuren.html` | Vorschauseite aller Figuren |
-| `src/labor.html` | Prosodie-Labor: Aufnahme, Analyse-Kern (`ProsodyCore`), Zeitleiste, Kalibrierung |
+| `src/prosody.js` | Analyse-Kern (`ProsodyCore`), gemeinsam für App und Labor |
+| `src/labor.html` | Prosodie-Labor: Aufnahme, Zeitleiste, Kalibrierung der Grenzwerte |
 | `manifest.webmanifest`, `icon-*.png` | Web-App für den Home-Bildschirm des iPads |
 | `src/lines.js` | Alle Sätze der Figuren (eine Quelle für Anzeige und Vertonung) |
 | `audio/texte/<text>/` | Hörbeispiele (Erzählstimme Carlotta) mit Wortzeiten |
@@ -85,5 +86,12 @@ Der API-Schlüssel liegt nie im Repository, sondern als Netzwerk-Secret (`xi-api
 - Figur gibt das Tempo vor; Lernstand wird pro Gerät im Browser gespeichert.
 - Überprüfung (80 %-Schwelle) per Checkliste der Lehrkraft.
 - Figuren als SVG mit einzeln beweglichen Körperteilen.
-- Prosodie-Labor zum Testen und Kalibrieren der automatischen Auswertung.
-- Geplant: Auswertung nach erfolgreicher Kalibrierung in den Lese-Ablauf der App übernehmen.
+- **Figur folgt der Stimme (Mikrofon):** Die App erkennt live die Silben (Lautstärkegipfel) und führt die Figur
+  im Lesetempo des Kindes über den Text; Stimmführung und Betonung werden kurz vor dem Wort angezeigt, an `||`
+  setzt sich die Figur und rückt bei Bedarf wieder auf die richtige Stelle.
+- **Feedback aus der Auswertung:** Nach jedem Teil wird die Aufnahme mit `ProsodyCore` ausgewertet; die Figur spricht
+  über die Teilkompetenz mit den meisten Fehlern, die konkrete Stelle steht in der Sprechblase.
+- **Überprüfung:** Der Prüfteil wird automatisch ausgewertet, die Checkliste der Lehrkraft ist vorausgefüllt;
+  freigeschaltet wird erst nach Bestätigung durch die Lehrkraft.
+- Die Grenzwerte aus dem Labor gelten auf demselben Gerät auch für die App.
+- Ohne Mikrofon-Freigabe gibt die Figur das Tempo vor (ohne automatische Auswertung).

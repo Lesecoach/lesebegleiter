@@ -127,7 +127,9 @@ details.card summary{cursor:pointer;font-family:var(--f-head);font-size:19px;fon
 </div>
 
 <script id="prosody-core">
-/* ---------- Analyse-Kern (ohne Oberfläche, auch in Tests nutzbar) ---------- */
+/* Prosodie-Analyse-Kern des Lesebegleiters (ohne Oberfläche).
+   Genutzt vom Prosodie-Labor und von der App. Läuft vollständig im Browser.
+   ProsodyCore.run(samples, sampleRate, words, params) → Messwerte und geprüfte Stellen. */
 const ProsodyCore = (()=>{
   const SR = 16000, HOP = 160, WIN = 640;
   const DEFAULTS = {minPause:0.18, phraseGap:0.30, stall:1.0, thrOffset:0, emphDb:2.0, emphSt:1.5, emphDur:1.25, intoSt:2.0, rateMin:2.0, rateMax:5.5};
@@ -331,6 +333,7 @@ const ProsodyCore = (()=>{
         const T = Math.max(0.2, sec(b-a) - silT), rate = syl / T;
         const head = words.slice(s0, Math.min(i+1, s0+3)).map(w=>w.text).join(" ");
         add("tempo", s0, `Satz ${sn} („${head} …“)`, rate < P.rateMin || rate > P.rateMax ? "no" : "ok", `${rate.toFixed(1)} Silben/s`);
+        items[items.length-1].num = rate; items[items.length-1].last = i;
         s0 = i+1; sn++;
       }
     }
@@ -352,8 +355,11 @@ const ProsodyCore = (()=>{
     const sylTotal = WT.reduce((s,w)=>s+w.syl,0);
     return {x, sig, seg, al, WT, ...ev, dur, wpm: words.length / (dur/60), sylTotal, nucCount: seg.nuc.length, P};
   }
-  return {run, DEFAULTS, SR, HOP, syllables};
+  const PKEY = "lesebegleiter.labor.params";
+  function loadParams(){ const P = Object.assign({}, DEFAULTS); try{ Object.assign(P, JSON.parse(localStorage.getItem(PKEY) || "{}")); }catch(e){} return P; }
+  return {run, DEFAULTS, SR, HOP, syllables, loadParams, PKEY};
 })();
+
 </script>
 
 <script>

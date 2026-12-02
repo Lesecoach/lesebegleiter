@@ -38,6 +38,10 @@
     L.praise_2 = `Toll, wie du mitgelesen hast!`;
     L.praise_full = `Super, du hast den ganzen Teil ohne lange Stopps gelesen!`;
     L.praise_hard = `Super, du hast den ganzen Teil geschafft, auch die schweren Wörter!`;
+    L.praise_great = `Wow, das hat richtig gut geklappt!`;
+    L.praise_most = `Vieles hat schon gut geklappt!`;
+    L.hint_keep = `Mach genau so weiter! Ich zeige dir weiter, worauf du achten kannst.`;
+    L.listen_wait = `Ich höre mir kurz an, wie du gelesen hast.`;
     for(const m of ["walk","pause","emph","up","down","updown"]) L["hint_" + m] = `Achte darauf: Wenn ich ${F.w[m]}, dann ${MEAN[m]}.`;
     L.hint_tempo = `Achte auf mein Tempo: Bei schweren Stellen werde ich langsamer. Lies ungefähr so schnell wie ich, nicht hetzen!`;
     L.hint_none = `Achte beim nächsten Lesen auf meine Bewegungen.`;
