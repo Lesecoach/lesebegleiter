@@ -193,7 +193,7 @@
 @keyframes fgKick{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
 
 /* ---------- Figur im Text: Höhe, Neigung und Untergrund ---------- */
-.fig .lift{position:absolute;inset:0;transition:transform .42s cubic-bezier(.3,.7,.4,1)}
+.fig .lift{position:absolute;inset:0;transition:transform .26s cubic-bezier(.2,.8,.3,1)}
 .fig .body{position:absolute;inset:0}
 .fig.up .lift{transform:translateY(-34px) rotate(-10deg)}
 .fig.down .lift{transform:translateY(12px) rotate(9deg)}

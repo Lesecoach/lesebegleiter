@@ -330,7 +330,7 @@ button{font:inherit;color:inherit}
 @keyframes fgKick{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
 
 /* ---------- Figur im Text: Höhe, Neigung und Untergrund ---------- */
-.fig .lift{position:absolute;inset:0;transition:transform .42s cubic-bezier(.3,.7,.4,1)}
+.fig .lift{position:absolute;inset:0;transition:transform .26s cubic-bezier(.2,.8,.3,1)}
 .fig .body{position:absolute;inset:0}
 .fig.up .lift{transform:translateY(-34px) rotate(-10deg)}
 .fig.down .lift{transform:translateY(12px) rotate(9deg)}
@@ -1059,9 +1059,15 @@ class Track{
   events(i, opts={}){
     const w = this.words[i]; if(!w) return [];
     const fired = [];
-    if(w.em && this.comps.has("emph")){ fired.push("emph"); if(this.visual){ this.flash("emph", 900); this.beam(i); this.glow(i); } }
-    if(w.tone && this.comps.has("into")){ fired.push(w.tone); if(this.visual) this.tone(w.tone); }
+    if(opts.emph!==false && w.em && this.comps.has("emph")){ fired.push("emph"); if(this.visual){ this.flash("emph", 900); this.beam(i); this.glow(i); } }
+    if(opts.tone!==false && w.tone && this.comps.has("into")){ fired.push(w.tone); if(this.visual) this.tone(w.tone); }
     return fired;
+  }
+  /* cue the upcoming word a little early, so the movement is visible when the child reaches it */
+  cue(i, toneLead, emphLead, inMs){
+    const w = this.words[i]; if(!w || !this.visual) return;
+    if(w.tone && this.comps.has("into")) this.later(()=>this.tone(w.tone), Math.max(0, inMs - toneLead));
+    if(w.em && this.comps.has("emph")) this.later(()=>this.events(i, {tone:false}), Math.max(0, inMs - emphLead));
   }
   mark(i){
     this.stage.querySelectorAll(".wt.cur").forEach(e=>e.classList.remove("cur"));
@@ -1078,6 +1084,8 @@ class Track{
   destroy(){ for(const t of this.timers) clearTimeout(t); this.timers.clear(); this.fig?.remove(); this.beams?.remove(); this.fig=null; }
 }
 
+/* how much earlier than the word the figure shows rising/falling voice and emphasis (ms) */
+const LEAD_TONE = 260, LEAD_EMPH = 120;
 /* word timing for the tempo mode */
 function wordMs(w, wpm, tempoActive){
   const base = 60000 / wpm;
@@ -1311,8 +1319,10 @@ async function runTempo(my){
     while(S.hold){ await sleep(120); if(my!==runToken) return; }
     if(my!==runToken) return;
     const w = W[i]; const d = i===0 ? 250 : wordMs(w, wpm, tempoOn);
-    track.setMoving(true); track.place(i, d); track.mark(i); track.ensureVisible(i);
-    track.events(i);
+    track.setMoving(true); track.place(i, Math.min(200, d*0.35)); track.mark(i); track.ensureVisible(i);
+    if(i===0) track.events(0);                          // later words were cued during the previous word
+    const pauseMs = (w.pause && comps.includes("pau")) ? w.pause*1000 : 0;
+    if(i+1 < W.length) track.cue(i+1, LEAD_TONE, LEAD_EMPH, d + pauseMs);
     await sleep(d);
     if(my!==runToken) return;
     if(w.pause && comps.includes("pau")){ await track.sit(w.pause*1000); }
@@ -1576,15 +1586,17 @@ function playSegment(src, s, e, rate){
 }
 function playNarrated(m, offset, n, my){
   return new Promise(res=>{
-    let done = false, raf = 0, last = -1;
+    let done = false, raf = 0, last = -1, cued = -1, cuedE = -1;
     const fin = v=>{ if(done) return; done = true; cancelAnimationFrame(raf); clip.onended = clip.onerror = null; res(v); };
     clip.onended = ()=>fin(true); clip.onerror = ()=>fin(false);
     clip.src = m.src;
     const tick = ()=>{
       if(my!==runToken){ try{ clip.pause(); }catch(x){} return fin(true); }
       const t = clip.currentTime; let i = last;
-      while(i+1 < n && m.t[i+1][0] <= t + 0.03) i++;
-      if(i!==last && i>=0){ last = i; const gi = offset + i; track.fig?.classList.remove("sit"); track.setMoving(true); track.place(gi, 200); track.mark(gi); track.ensureVisible(gi); track.events(gi); }
+      while(i+1 < n && m.t[i+1][0] <= t + 0.12) i++;
+      if(i!==last && i>=0){ last = i; const gi = offset + i; track.fig?.classList.remove("sit"); track.setMoving(true); track.place(gi, 140); track.mark(gi); track.ensureVisible(gi); }
+      while(cued+1 < n && m.t[cued+1][0] <= t + LEAD_TONE/1000){ cued++; const w = S.flat[offset+cued]; if(w.tone && S.comps.includes("into")) track.tone(w.tone); }
+      while(cuedE+1 < n && m.t[cuedE+1][0] <= t + LEAD_EMPH/1000){ cuedE++; track.events(offset+cuedE, {tone:false}); }
       const cw = m.t[last];
       if(cw && t > cw[1] + 0.12 && S.flat[offset+last].pause && S.comps.includes("pau")){ track.setMoving(false); track.fig?.classList.add("sit"); }
       raf = requestAnimationFrame(tick);
