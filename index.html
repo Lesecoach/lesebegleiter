@@ -1945,7 +1945,8 @@ async function exampleSentence(a, b, comps, my){
     // fallback: device voice and an even pace
     const text = S.flat.slice(a, b+1).map(w=>w.text).join(" ");
     const done = speak(text, {rate:0.9});
-    for(let k=a;k<=b;k++){ if(my!==runToken) return; track.setMoving(true); track.place(k, 160); track.mark(k); if(k+1<=b) track.cue(k+1, 0, 0, 260); await sleep(380); if(S.flat[k].pause && comps.includes("pau")) await track.sit(450); }
+    const W = S.flat;
+    for(let k=a;k<=b;k++){ if(my!==runToken || !track) return; track.setMoving(true); track.place(k, 160); track.mark(k); if(k+1<=b) track.cue(k+1, 0, 0, 260); await sleep(380); if(my!==runToken || !track) return; if(W[k].pause && comps.includes("pau")) await track.sit(450); }
     await done;
   }
   if(track){ track.setMoving(false); }
@@ -1956,13 +1957,14 @@ async function showMoveAt(comp, ex, my){
   track?.destroy(); track = new Track($("#readStage"), S.flat, S.figure, [comp]);
   if(comp==="phr" && ex.unitIdx){
     track.place(ex.unitIdx[0], 0); track.ensureVisible(ex.unitIdx[0]);
-    for(const k of ex.unitIdx){ if(my!==runToken) return; track.setMoving(true); track.place(k, 380); await sleep(420); }
+    for(const k of ex.unitIdx){ if(my!==runToken || !track) return; track.setMoving(true); track.place(k, 380); await sleep(420); }
     track.setMoving(false); return;
   }
   const at = Math.max(0, ex.i - 1);
   track.place(at, 0); track.ensureVisible(ex.i); await sleep(300); if(my!==runToken) return;
   track.setMoving(true); track.place(ex.i, 350); await sleep(250);
-  if(comp==="pau"){ await sleep(150); track.setMoving(false); await track.sit(1400); }
+  if(my!==runToken || !track) return;
+  if(comp==="pau"){ await sleep(150); if(my!==runToken || !track) return; track.setMoving(false); await track.sit(1400); }
   else { track.events(ex.i); await sleep(1200); }
   if(track) track.setMoving(false);
 }
@@ -2029,7 +2031,8 @@ async function showMe(){
   // the figure demonstrates while explaining, then the sentence is read with the matching movements
   const demo = (async ()=>{
     track?.destroy(); track = new Track($("#readStage"), S.flat, S.figure, S.focus);
-    for(let k=st.a;k<=st.b;k++){ if(my!==runToken) return; track.setMoving(true); track.place(k, 300); track.ensureVisible(k); if(k+1<=st.b) track.cue(k+1, 0, 0, 380); await sleep(620); if(S.flat[k].pause && S.focus.includes("pau")){ await track.sit(700); } else if(S.flat[k].end && S.focus.includes("pau") && k<st.b){ await track.sit(350); } }
+    const W = S.flat, foc = S.focus;
+    for(let k=st.a;k<=st.b;k++){ if(my!==runToken || !track) return; track.setMoving(true); track.place(k, 300); track.ensureVisible(k); if(k+1<=st.b) track.cue(k+1, 0, 0, 380); await sleep(620); if(my!==runToken || !track) return; if(W[k].pause && foc.includes("pau")){ await track.sit(700); } else if(W[k].end && foc.includes("pau") && k<st.b){ await track.sit(350); } }
     if(track) track.setMoving(false);
   })();
   await figSay(keys); await demo; if(my!==runToken) return;
