@@ -484,6 +484,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
     </div>
     <p class="muted" id="modeHint" style="font-size:14px;margin:10px 0 0"></p>
     <p class="modebadge" id="modeBadge"></p>
+    <p class="modebadge off" id="asrBadge" hidden></p>
   </section>
 
   <!-- END -->
@@ -852,6 +853,7 @@ const TEXTS = [{"level": 1, "title": "Das Pferderennen", "paras": ["Lisa **liebt
     L.explain_2 = `Pass auf: Wenn ich ${F.w.emph}, sagst du das Wort etwas stärker. Wenn ich ${F.w.up}, geht deine Stimme nach oben. Wenn ich ${F.w.down}, geht sie nach unten.`;
     L.explain_tempo = `Und mein Tempo zeigt dir, wie schnell du lesen kannst. Schwere Stellen darfst du langsamer lesen.`;
     L.example_intro = `Hör mal, so klingt der Satz:`;
+    L.not_heard = `Hm, ich habe die Wörter aus dem Text nicht gehört. Lies den Teil bitte noch einmal laut vor.`;
     L.end_done = `Super gemacht! Du hast heute fleißig vorgelesen und am Ende einen Teil ganz allein geschafft. Ich freue mich schon auf das nächste Mal!`;
     L.end_early = `Danke fürs Lesen! Für heute hören wir auf. Deine Lehrkraft bekommt Bescheid, und beim nächsten Mal machen wir zusammen weiter.`;
     return L;
@@ -1007,11 +1009,14 @@ const ProsodyCore = (()=>{
     const items = [];
     const add = (comp, i, label, status, value) => items.push({comp, word:i, label, status, value});
     const N = words.length;
+    const U = i => !!(WT[i] && WT[i].unread);
+    const NR = "nicht gelesen – nicht gewertet";
     // pauses and stalls
     const stalls = [];
     for(let i=0;i<N-1;i++){
       const g = maxSilBetween(seg, WT[i].lastNuc, WT[i+1].firstNuc);
       words[i]._gap = g;
+      if(U(i) || U(i+1)){ words[i]._gap = 0; if(words[i].pause > 0) add("pau", i, `Pause nach „${words[i].text}“`, "skip", NR); continue; }
       if(g >= P.stall && !(words[i].pause>0)) stalls.push({word:i+1, dur:g});
       if(words[i].pause > 0) add("pau", i, `Pause nach „${words[i].text}“`, g >= P.minPause ? "ok" : "no", `${g.toFixed(2)} s`);
     }
@@ -1019,6 +1024,7 @@ const ProsodyCore = (()=>{
     const units = {}; words.forEach((w,i)=>{ (units[w.unit] = units[w.unit]||[]).push(i); });
     for(const u of Object.values(units)){
       if(u.length < 2) continue;
+      if(u.some(U)){ add("phr", u[0], `„${u.map(i=>words[i].text).join(" ")}“ zusammenhängend`, "skip", NR); continue; }
       let worst = 0, stalled = false;
       for(let k=0;k<u.length-1;k++){ const g = words[u[k]]._gap || 0; if(g >= P.stall) stalled = true; else worst = Math.max(worst, g); }
       const txt = u.map(i=>words[i].text).join(" ");
@@ -1028,8 +1034,10 @@ const ProsodyCore = (()=>{
     const sentOf = []; let sId = 0; words.forEach((w,i)=>{ sentOf[i] = sId; if(w.pause >= 0.5) sId++; });
     words.forEach((w,i)=>{
       if(!w.em) return;
+      if(U(i)){ add("emph", i, `„${w.text}“ hervorgehoben`, "skip", NR); return; }
       const me = feat(sig, WT[i].start, WT[i].end), myDur = sec(WT[i].end - WT[i].start)/WT[i].syl;
       const nb = []; for(let d=1; d<=4 && nb.length<4; d++){ for(const j of [i-d, i+d]){ if(j>=0 && j<N && sentOf[j]===sentOf[i] && !words[j].em && nb.length<4) nb.push(j); } }
+      const nbRead = nb.filter(j=>!U(j)); nb.length = 0; nb.push(...nbRead);
       if(!nb.length || WT[i].sure < 0.5){ add("emph", i, `„${w.text}“ hervorgehoben`, "unsure", "zu wenig Vergleich"); return; }
       const f = nb.map(j=>({...feat(sig, WT[j].start, WT[j].end), dur: sec(WT[j].end - WT[j].start)/WT[j].syl}));
       const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
@@ -1042,6 +1050,7 @@ const ProsodyCore = (()=>{
     // intonation at the end of the marked word
     words.forEach((w,i)=>{
       if(!w.tone) return;
+      if(U(i)){ add("into", i, `„${w.text}“ ${{up:"steigend", down:"fallend", updown:"steigend-fallend"}[w.tone]}`, "skip", NR); return; }
       const a = Math.max(WT[i].start, WT[i].lastNuc - 10), b = Math.min(sig.n, WT[i].lastNuc + 30, WT[i+1] ? WT[i+1].start : sig.n);
       const pts = []; for(let k=(w.tone==="updown"?WT[i].start:a); k<b; k++) if(sig.f0[k]) pts.push([k, st(sig.f0[k])]);
       const name = {up:"steigend", down:"fallend", updown:"steigend-fallend"}[w.tone];
@@ -1066,6 +1075,8 @@ const ProsodyCore = (()=>{
         let syl = 0; for(let k=s0;k<=i;k++) syl += WT[k].syl;
         const T = Math.max(0.2, sec(b-a) - silT), rate = syl / T;
         const head = words.slice(s0, Math.min(i+1, s0+3)).map(w=>w.text).join(" ");
+        let anyU = false; for(let k=s0;k<=i;k++) if(U(k)) anyU = true;
+        if(anyU){ add("tempo", s0, `Satz ${sn} („${head} …“)`, "skip", NR); s0 = i+1; sn++; continue; }
         add("tempo", s0, `Satz ${sn} („${head} …“)`, rate < P.rateMin || rate > P.rateMax ? "no" : "ok", `${rate.toFixed(1)} Silben/s`);
         items[items.length-1].num = rate; items[items.length-1].last = i;
         s0 = i+1; sn++;
@@ -1076,18 +1087,41 @@ const ProsodyCore = (()=>{
   const mean3 = a => a.reduce((x,y)=>x+y,0)/a.length;
   function slope(p){ const n=p.length; let sx=0,sy=0,sxx=0,sxy=0; for(const [x,y] of p){ sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; } const d = n*sxx - sx*sx; return d ? (n*sxy - sx*sy)/d : 0; }
 
-  function run(samples, sr, words, P){
+  /* word times from speech recognition: [startSec, endSec] per word, null = not recognised.
+     A single missing word between two recognised ones is treated as read (e.g. a name the
+     recogniser does not know); longer gaps count as "nicht gelesen" and are not evaluated. */
+  function timesFromRecognition(words, wt){
+    const fr = s=>Math.max(0, Math.round(s*SR/HOP));
+    const n = words.length, t = wt.slice(0, n);
+    const unread = t.map((v,i)=>!v && !(i>0 && t[i-1] && i+1<n && t[i+1]));
+    const WT = []; let lastEnd = 0;
+    for(let i=0;i<n;i++){
+      let v = t[i];
+      if(!v && !unread[i]) v = [t[i-1][1], t[i+1][0]];
+      const syl = syllables(words[i].text);
+      if(!v){ WT.push({start:fr(lastEnd), end:fr(lastEnd), firstNuc:fr(lastEnd), lastNuc:fr(lastEnd), syl, sure:0, unread:true}); continue; }
+      const a = fr(v[0]), b = Math.max(fr(v[1]), a+3);
+      WT.push({start:a, end:b, firstNuc:Math.min(b, a+3), lastNuc:Math.max(a+1, b-4), syl, sure:1, unread:false});
+      lastEnd = v[1];
+    }
+    return WT;
+  }
+  function run(samples, sr, words, P, opts){
     P = Object.assign({}, DEFAULTS, P||{});
     const x = resample(samples, sr);
     const sig = analyzeSignal(x);
     const seg = segment(sig, P);
-    if(seg.first < 0 || seg.nuc.length < 2) return {error:"Keine Sprache erkannt. Ist das Mikrofon frei und laut genug?", sig, seg, x};
-    const al = align(words, seg, P);
-    const WT = wordTimes(words, al, seg);
+    const rec = opts && opts.wordTimes;
+    const readCount = rec ? rec.filter(Boolean).length : 0;
+    if(rec && readCount < 2) return {error:"Es wurden kaum Wörter aus dem Text erkannt.", sig, seg, x, notRead:true};
+    if(seg.first < 0 || (!rec && seg.nuc.length < 2)) return {error:"Keine Sprache erkannt. Ist das Mikrofon frei und laut genug?", sig, seg, x};
+    const al = rec ? null : align(words, seg, P);
+    const WT = rec ? timesFromRecognition(words, rec) : wordTimes(words, al, seg);
     const ev = evaluate(words, sig, seg, WT, P);
     const dur = sec(seg.last - seg.first);
     const sylTotal = WT.reduce((s,w)=>s+w.syl,0);
-    return {x, sig, seg, al, WT, ...ev, dur, wpm: words.length / (dur/60), sylTotal, nucCount: seg.nuc.length, P};
+    const notRead = WT.map((w,i)=>w.unread ? i : -1).filter(i=>i>=0);
+    return {x, sig, seg, al, WT, ...ev, dur, wpm: (words.length - notRead.length) / (dur/60), sylTotal, nucCount: seg.nuc.length, P, notRead, recognised: !!rec};
   }
   const PKEY = "lesebegleiter.labor.params";
   function loadParams(){ const P = Object.assign({}, DEFAULTS); try{ Object.assign(P, JSON.parse(localStorage.getItem(PKEY) || "{}")); }catch(e){} return P; }
@@ -1442,7 +1476,7 @@ function buildSession(text){
   for(let k=1;k<idx.length;k++) steps.push({paras:[idx[k-1], idx[k]], kind:"pair"});
   const checkPara = (start+n < paras.length) ? start+n : idx[idx.length-1];
   return {text, paras, comps, focus, steps, step:0, checkPara, startPara:start, nParas:n,
-    t0: Date.now(), log:{attempts:0, hints:{}, listen:0, why:0, help:[], stalls:[], wpm:[], analysis:[], analysisFailed:0}, figure:p.figure||"lion", quitEarly:false, checked:false, hintTurn:0};
+    t0: Date.now(), log:{attempts:0, hints:{}, listen:0, why:0, help:[], stalls:[], wpm:[], analysis:[], analysisFailed:0, notRead:[]}, figure:p.figure||"lion", quitEarly:false, checked:false, hintTurn:0};
 }
 
 /* ---------- HOME ---------- */
@@ -1480,6 +1514,7 @@ $("#btnPickGo").addEventListener("click", ()=>{
   p.figure = pickSel; saveStore();
   S = buildSession(pickText()); S.figure = pickSel; S.firstTime = first;
   renderIntro(); show("intro"); figSpeak(S.introKeys);
+  if(store.config.mode==="mic") loadASR();
 });
 
 /* ---------- INTRO ---------- */
@@ -1571,7 +1606,8 @@ function startStep(){
   $("#modeHint").textContent = isCheck
     ? "Ich schaue nur zu und bin ganz leise. Lies so, wie du es geübt hast. Tippe auf „Start“, wenn du bereit bist."
     : micOn ? "Tippe auf „Start“ und lies laut vor. Ich höre zu und laufe mit dir mit." : "Tippe auf „Start“. Lies mit mir mit – ich zeige dir das Tempo.";
-  $("#modeBadge").textContent = micOn ? "Mikrofon an: Die Figur folgt deiner Stimme, danach wird ausgewertet." : (S.micFailed ? "Mikrofon nicht freigegeben – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet." : "Ohne Mikrofon: Die Figur gibt nur das Tempo vor, es wird nichts ausgewertet. (Lehrkraft → „Folgt der Stimme“)");
+  updateAsrBadge();
+  $("#modeBadge").textContent = micOn ? "Mikrofon an: Die Figur folgt den Wörtern, die du liest, danach wird ausgewertet." : (S.micFailed ? "Mikrofon nicht freigegeben – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet." : "Ohne Mikrofon: Die Figur gibt nur das Tempo vor, es wird nichts ausgewertet. (Lehrkraft → „Folgt der Stimme“)");
   $("#modeBadge").className = "modebadge " + (micOn ? "on" : "off");
   if(isCheck){ figSpeak(["check"]); }
   else if(store.config.preListen){ const newPart = st.paras[st.paras.length-1]; setTimeout(()=>{ if(S && S.cur===st && $("#btnGo").dataset.state==="start") listenParts([newPart], true); }, 500); }
@@ -1597,9 +1633,11 @@ async function beginReading(){
   S.log.attempts++; S.stallWords = [];
   let F = null;
   if(store.config.mode==="mic" && !S.micFailed){
-    const ok = await micOpen(); if(my!==runToken) return;
-    if(ok){ F = new Follower(S.flat, Mic.sr); S.follow = F; micStart(d=>F.feed(d)); showMicChip(F); }
-    else { S.micFailed = true; toast("Das Mikrofon ist nicht freigegeben. Ich gebe jetzt das Tempo vor."); $("#modeBadge").textContent = "Mikrofon nicht freigegeben – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet. (iPad: Einstellungen → Apps → Safari → Mikrofon)"; $("#modeBadge").className = "modebadge off"; }
+    const cd0 = document.createElement("div"); cd0.className = "countdown"; cd0.style.fontSize = "26px"; cd0.textContent = "Einen Moment …"; $("#paper").appendChild(cd0);
+    const [ok, model] = await Promise.all([micOpen(), loadASR()]); cd0.remove(); if(my!==runToken) return;
+    if(!ok){ S.micFailed = true; toast("Das Mikrofon ist nicht freigegeben. Ich gebe jetzt das Tempo vor."); $("#modeBadge").textContent = "Mikrofon nicht freigegeben – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet. (iPad: Einstellungen → Apps → Safari → Mikrofon)"; $("#modeBadge").className = "modebadge off"; }
+    else if(!model){ S.micFailed = true; toast("Die Worterkennung ist nicht verfügbar. Ich gebe jetzt das Tempo vor."); $("#modeBadge").textContent = "Worterkennung nicht verfügbar – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet."; $("#modeBadge").className = "modebadge off"; }
+    else { F = new WordFollower(S.flat, model, Mic.sr); S.follow = F; micStart(d=>F.feed(d)); showMicChip(F); }
   }
   // countdown
   const cd = document.createElement("div"); cd.className = "countdown"; $("#paper").appendChild(cd);
@@ -1607,7 +1645,7 @@ async function beginReading(){
   cd.remove();
   S.readStart = Date.now();
   $("#btnDone").hidden = false;
-  if(F){ F.started = true; startFollow(my, F); return; }
+  if(F){ startFollow(my, F); return; }
   if(isCheck){ return; }            // during the check nothing moves; child taps "Fertig gelesen"
   $("#btnHold").hidden = false;
   await runTempo(my);
@@ -1663,67 +1701,92 @@ function micStop(){
 }
 function micClose(){ Mic.on = false; try{ Mic.proc && Mic.proc.disconnect(); Mic.src && Mic.src.disconnect(); Mic.stream && Mic.stream.getTracks().forEach(t=>t.stop()); }catch(e){} Mic.stream = null; }
 let micLvlTimer = 0;
-function showMicChip(F){ $("#micChip").hidden = false; clearInterval(micLvlTimer); micLvlTimer = setInterval(()=>{ $("#micLvl").style.width = Math.round((F.level||0)*100)+"%"; }, 80); }
+function showMicChip(){ $("#micChip").hidden = false; clearInterval(micLvlTimer); micLvlTimer = setInterval(()=>{ const c = Mic.chunks[Mic.chunks.length-1]; let s = 0; if(c){ for(let i=0;i<c.length;i+=8) s += c[i]*c[i]; s = Math.sqrt(s/(c.length/8)); } $("#micLvl").style.width = Math.max(0, Math.min(100, (20*Math.log10(s+1e-6)+55)/45*100))+"%"; }, 90); }
 function hideMicChip(){ clearInterval(micLvlTimer); $("#micChip").hidden = true; }
 
-/* --- live following: syllable nuclei (loudness peaks) move the figure syllable by syllable --- */
-class Follower{
-  constructor(words, sr){
-    this.words = words; this.hop = Math.round(sr*0.01); this.acc = 0; this.e = 0;
-    this.db = []; this.dbs = []; this.n = 0; this.calib = []; this.floor = null; this.peak = -100; this.level = 0;
-    this.S = []; words.forEach((w,i)=>{ const k = ProsodyCore.syllables(w.text); for(let s=0;s<k;s++) this.S.push({w:i, first:s===0, last:s===k-1}); });
-    this.boundaries = []; this.S.forEach((s,x)=>{ if(s.first && x>0 && words[this.S[x-1].w].pause >= 0.5) this.boundaries.push(x); });
-    this.k = -1; this.lastNuc = -100; this.sil = 0; this.started = false; this.cb = {};
+/* --- speech recognition on the device (Vosk, German small model); only the words of the current text are allowed --- */
+const ASR = {state:"idle", model:null, progress:0, err:""};
+const ASR_MODEL = "models/vosk-model-small-de-0.15.tar.gz";
+function asrNorm(s){ return (s||"").toLowerCase().replace(/[^a-zäöüß]/g,""); }
+function loadScript(src){ return new Promise((res,rej)=>{ const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = ()=>rej(new Error("Skript nicht ladbar: "+src)); document.head.appendChild(s); }); }
+async function prefetchWithProgress(url){
+  const r = await fetch(url); if(!r.ok || !r.body) return;
+  const total = +r.headers.get("content-length") || 46500000; const rd = r.body.getReader(); let got = 0;
+  for(;;){ const {done, value} = await rd.read(); if(done) break; got += value.length; ASR.progress = Math.min(0.99, got/total); updateAsrBadge(); }
+}
+let asrPromise = null;
+function loadASR(){
+  if(asrPromise) return asrPromise;
+  ASR.state = "loading"; updateAsrBadge();
+  asrPromise = (async ()=>{
+    if(!window.Vosk) await loadScript("vendor/vosk/vosk.js");
+    let first = true; try{ first = localStorage.getItem("lesebegleiter.asr") !== "ready"; }catch(e){}
+    if(first) await prefetchWithProgress(ASR_MODEL);          // fills the browser cache and shows progress
+    ASR.progress = 1; updateAsrBadge();
+    const model = await window.Vosk.createModel(ASR_MODEL);   // the library keeps the model on the device afterwards
+    ASR.model = model; ASR.state = "ready"; try{ localStorage.setItem("lesebegleiter.asr","ready"); }catch(e){}
+    updateAsrBadge(); return model;
+  })().catch(e=>{ ASR.state = "failed"; ASR.err = String(e && e.message || e); updateAsrBadge(); asrPromise = null; return null; });
+  return asrPromise;
+}
+function updateAsrBadge(){
+  const el = document.getElementById("asrBadge"); if(!el) return;
+  const t = {idle:"", loading:`Worterkennung wird vorbereitet … ${Math.round(ASR.progress*100)} % (nur beim ersten Mal, ca. 46 MB)`, ready:"Worterkennung bereit.", failed:"Worterkennung nicht verfügbar – die Figur gibt nur das Tempo vor."}[ASR.state];
+  el.textContent = t; el.hidden = !t || ASR.state==="ready";
+}
+/* follows the words the child actually reads; noise, [unk] and other sentences do not move it */
+class WordFollower{
+  constructor(words, model, sr){
+    this.words = words; this.norm = words.map(w=>asrNorm(w.text));
+    const vocab = [...new Set(this.norm.filter(Boolean))];
+    this.rec = new model.KaldiRecognizer(sr, JSON.stringify(vocab.concat(["[unk]"])));
+    this.rec.setWords(true);
+    this.sr = sr; this.pos = -1; this.uttStart = 0; this.times = new Array(words.length).fill(null); this.cb = {};
+    this.rec.on("partialresult", m=>{ const txt = m.result && m.result.partial; if(txt) this.match(txt.split(" "), null); });
+    this.rec.on("result", m=>{ const r = m.result || {}; if(r.result && r.result.length){ this.match(r.result.map(x=>x.word), r.result); } this.uttStart = Math.max(this.uttStart, this.pos + 1); this.cb.final && this.cb.final(); });
   }
-  feed(d){ for(let j=0;j<d.length;j++){ const v = d[j]; this.e += v*v; if(++this.acc >= this.hop){ this.frame(10*Math.log10(this.e/this.hop + 1e-10)); this.acc = 0; this.e = 0; } } }
-  frame(v){
-    const i = this.n++; this.db[i] = v;
-    const sm = i >= 4 ? (this.db[i]+this.db[i-1]+this.db[i-2]+this.db[i-3]+this.db[i-4])/5 : v;
-    this.dbs[i] = sm;
-    if(!this.started){ this.calib.push(sm); return; }               // countdown: learn the room's noise floor
-    if(this.floor === null){ const a = this.calib.slice(10).sort((x,y)=>x-y); this.floor = a.length ? a[Math.floor(a.length/2)] : sm; }
-    this.peak = Math.max(this.peak - 0.02, sm);
-    const thr = this.floor + Math.max(9, 0.3*(this.peak - this.floor));
-    this.level = Math.max(0, Math.min(1, (sm - this.floor)/30));
-    if(sm > thr){ this.sil = 0; } else { this.sil++; if(this.sil===25 || this.sil===120 || this.sil===400) this.cb.silence && this.cb.silence(this.sil*10); }
-    const c = i - 3; if(c < 3) return;
-    const D = this.dbs, x = D[c];
-    if(x < thr + 2) return;
-    for(let j=c-3;j<=c+3;j++){ if(j!==c && D[j] > x) return; }
-    if(c - this.lastNuc < 9) return;
-    if(this.lastNuc >= 0){ let dip = Infinity; for(let j=this.lastNuc;j<=c;j++) dip = Math.min(dip, D[j]); if(Math.min(D[this.lastNuc], x) - dip < 1.5) return; }
-    this.lastNuc = c; this.cb.nucleus && this.cb.nucleus();
+  feed(d){ try{ this.rec.acceptWaveformFloat(d, this.sr); }catch(e){} }
+  /* align recognised words to the text, strictly in reading order:
+     the next expected word is accepted directly; skipping ahead (up to 3 words) only counts when the
+     following recognised word also fits. Isolated look-alike words from other speech are ignored. */
+  match(tokens, timed){
+    const N = this.norm, toks = tokens.map(asrNorm);
+    let p = this.uttStart - 1, accepted = [], chain = false;
+    for(let n=0;n<toks.length;n++){
+      const t = toks[n]; if(!t){ chain = false; continue; }      // [unk] or noise breaks the chain
+      // next expected word: accepted when it continues a chain, or when the following word fits too
+      if(p+1 < N.length && N[p+1]===t && (chain || (toks[n+1] && p+2 < N.length && N[p+2]===toks[n+1]))){ p = p+1; accepted.push([p, n]); chain = true; continue; }
+      chain = false;
+      for(let k=p+2; k<=Math.min(N.length-1, p+4); k++){
+        if(N[k]===t && k+1 < N.length && toks[n+1] && N[k+1]===toks[n+1]){ p = k; accepted.push([p, n]); chain = true; break; }
+      }
+    }
+    if(timed && toks.length && chain === false && p+1 < N.length && N[p+1]===toks[toks.length-1] && accepted.length && accepted[accepted.length-1][1]===toks.length-2){ p = p+1; accepted.push([p, toks.length-1]); }
+    if(timed) for(const [k, n] of accepted){ const r = timed[n]; if(r && (r.conf==null || r.conf >= 0.55)) this.times[k] = [r.start, r.end]; }
+    if(p > this.pos){ this.pos = p; this.cb.progress && this.cb.progress(this.pos); }
   }
+  finish(){ return new Promise(res=>{ let done = false; const fin = ()=>{ if(done) return; done = true; try{ this.rec.remove(); }catch(e){} res(this.times); }; this.cb.final = fin; try{ this.rec.retrieveFinalResult(); }catch(e){ fin(); } setTimeout(fin, 1500); }); }
 }
 function startFollow(my, F){
-  const W = S.flat, comps = S.comps, vis = !!(track && track.visual);
+  const W = S.flat, vis = !!(track && track.visual);
   S.dIdx = -1; S.lastProgress = Date.now();
-  const sitHere = wi=>{ if(vis && W[wi].pause && comps.includes("pau")){ track.setMoving(false); track.fig && track.fig.classList.add("sit"); } };
-  const showWord = wi=>{
-    if(wi===S.dIdx) return; S.dIdx = wi;
-    if(!vis) return;
-    track.fig && track.fig.classList.remove("sit"); track.setMoving(true); track.place(wi, 140); track.mark(wi); track.ensureVisible(wi);
-    clearTimeout(F.stopT); F.stopT = setTimeout(()=>{ if(my===runToken && track) track.setMoving(false); }, 700);
-  };
-  F.cb.nucleus = ()=>{
+  F.cb.progress = pos=>{
     if(my!==runToken) return;
-    S.lastProgress = Date.now(); hideHelp();
-    if(F.k < F.S.length-1) F.k++;
-    const s = F.S[F.k]; showWord(s.w);
-    if(s.last){
-      clearTimeout(F.sitT); F.sitT = setTimeout(()=>{ if(my===runToken && S.dIdx===s.w) sitHere(s.w); }, 280);
-      if(vis && s.w+1 < W.length) track.cue(s.w+1, 0, 0, 120);   // next word: rising/falling voice and emphasis a moment early
+    S.dIdx = pos; S.lastProgress = Date.now(); hideHelp();
+    if(vis){
+      const w = W[pos];
+      track.mark(Math.min(pos+1, W.length-1));
+      if(w.pause && S.comps.includes("pau") && pos < W.length-1){ track.place(pos, 140); track.setMoving(false); track.fig && track.fig.classList.add("sit"); }
+      else {
+        const ahead = Math.min(pos+1, W.length-1);        // the figure stays about one word (a syllable or two) ahead
+        track.fig && track.fig.classList.remove("sit"); track.setMoving(true); track.place(ahead, 160); track.ensureVisible(ahead);
+        track.cue(ahead, 0, 0, 60);
+        clearTimeout(F.stopT); F.stopT = setTimeout(()=>{ if(my===runToken && track) track.setMoving(false); }, 900);
+      }
     }
-    if(F.k >= F.S.length-1) F.atEnd = true;
+    if(pos >= W.length-1){ clearTimeout(F.endT); F.endT = setTimeout(()=>{ if(my===runToken) finishReading(); }, 1300); }
   };
-  F.cb.silence = ms=>{
-    if(my!==runToken) return;
-    if(ms===250){   // a pause near a sentence end: snap back onto the text at that || boundary
-      const b = F.boundaries.find(b=>b >= F.k-3 && b <= F.k+4);
-      if(b!==undefined && b-1!==F.k){ F.k = b-1; const s = F.S[F.k]; showWord(s.w); sitHere(s.w); }
-    }
-    if(F.atEnd && ms >= 1200) finishReading();
-  };
+  if(vis){ track.place(0, 0); track.mark(0); }
   stallLoop(my);
 }
 async function stallLoop(my){
@@ -1786,32 +1849,42 @@ function finishReading(){
   const my = ++runToken; hideHelp();
   if(track){ track.setMoving(false); track.fig && track.fig.classList.remove("sit"); }
   $("#btnDone").hidden = true; $("#btnHold").hidden = true;
+  const F = S.follow; S.follow = null;
   const samples = Mic.on ? micStop() : null; hideMicChip();
   const isCheck = S.cur.kind==="check";
-  if(samples && samples.length > Mic.sr*1.5){
+  if(samples && samples.length > Mic.sr*1.5 && F){
     if(!isCheck) openOverlay(`<div class="talk">${mini(S.figure)}<div class="bubble"><p>${esc(lineText("listen_wait"))}</p></div></div>`);
-    setTimeout(()=>{
+    F.finish().then(times=>{
       if(my!==runToken || !S) return;
       let R = null;
-      try{ R = ProsodyCore.run(samples, Mic.sr, S.flat, ProsodyCore.loadParams()); }catch(e){ R = null; }
+      try{ R = ProsodyCore.run(samples, Mic.sr, S.flat, ProsodyCore.loadParams(), {wordTimes: times}); }catch(e){ R = null; }
       if(R && !R.error){
         R.sum = summarizeAnalysis(R);
         S.log.analysis.push({kind:S.cur.kind, parts:S.cur.paras.map(x=>x+1), per:R.sum.per, stalls:R.stalls.map(s=>S.flat[s.word] ? S.flat[s.word].text : ""), wpm:Math.round(R.wpm)});
         S.log.wpm.push(Math.round(R.wpm));
         R.stalls.forEach(s=>{ const w = S.flat[s.word]; if(w) S.log.stalls.push(w.text); });
+        if(R.notRead.length) S.log.notRead.push(...R.notRead.map(i=>S.flat[i].text));
       } else S.log.analysisFailed++;
       const ok = R && !R.error;
       if(isCheck){ S.checked = true; S.checkAuto = ok ? {items:R.items.map(it=>({comp:it.comp, label:it.label, status:it.status, value:it.value})), per:R.sum.per} : null; endSession(false); return; }
-      closeOverlay(true); showFeedback(ok ? R : null);
-    }, 60);
+      closeOverlay(true);
+      if((!ok && R && R.notRead) || (ok && R.notRead.length > S.flat.length*0.5)){ showNotRead(); return; }
+      showFeedback(ok ? R : null);
+    });
     return;
   }
   if(isCheck){ S.checked = true; endSession(false); return; }
   showFeedback(null);
 }
+function showNotRead(){
+  openPanel(`<div class="talk">${mini(S.figure)}<div class="bubble"><p>${esc(lineText("not_heard"))}</p></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn big" id="nrAgain" type="button">Nochmal lesen</button></div>`);
+  figSpeak(["not_heard"]);
+  $("#nrAgain").onclick = ()=>{ stopAll(); closePanel(); setGo("start"); $("#btnGo").click(); };
+}
 function summarizeAnalysis(R){
   const per = {};
-  for(const c of ORDER){
+  for(const c of ORDER.filter(c=>S.comps.includes(c))){
     const its = R.items.filter(it=>it.comp===c && (it.status==="ok" || it.status==="no"));
     if(its.length){ const ok = its.filter(it=>it.status==="ok").length; per[c] = {ok, n:its.length, pct:Math.round(ok/its.length*100)}; }
   }
@@ -2241,6 +2314,7 @@ function buildReport(early){
   const anaLines = L.analysis.map((a,k)=>`  ${a.kind==="check" ? "Überprüfung" : "Versuch "+(k+1)} (Teil ${a.parts.join("+")}): ` + (Object.entries(a.per).map(([c,v])=>`${short[c]} ${v.pct} %`).join(", ") || "keine wertbaren Stellen") + (a.stalls.length ? ` · Stockungen vor: ${a.stalls.join(", ")}` : ""));
   const help = L.help.length ? L.help.join(", ") : "keine";
   const stalls = L.stalls.length ? L.stalls.join(", ") : "keine";
+  const notReadTxt = L.notRead.length ? [...new Set(L.notRead)].slice(0,30).join(", ") : "keine";
   const rec = [];
   if(L.help.length + L.stalls.length >= 4) rec.push("Wiederholte Schwierigkeiten beim Erlesen: ggf. einen leichteren Text wählen.");
   if(L.tooHard) rec.push(`Kind meldete „zu schwer“ bei „${L.tooHard}“` + (L.switchedTo ? `, gewechselt zu „${L.switchedTo}“.` : "."));
@@ -2264,6 +2338,7 @@ function buildReport(early){
 `Erlesen (getrennt von Prosodie erfasst):`,
 `  Wörter vorlesen lassen: ${help}`,
 `  Längere Stockungen vor: ${stalls}`,
+`  Nicht gelesen bzw. nicht erkannt: ${notReadTxt}`,
 ``,
 `Empfehlung:`, ...rec.map(r=>"  · "+r),
 c.notes ? `\nHinweise der Lehrkraft: ${c.notes}` : ``,

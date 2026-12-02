@@ -19,6 +19,7 @@ Phrasierung, Pausen, Betonung, Stimmführung und Lesetempo sichtbar macht.
 | `src/figuren.html` | Vorschauseite aller Figuren |
 | `src/prosody.js` | Analyse-Kern (`ProsodyCore`), gemeinsam für App und Labor |
 | `src/labor.html` | Prosodie-Labor: Aufnahme, Zeitleiste, Kalibrierung der Grenzwerte |
+| `vendor/vosk/`, `models/` | Spracherkennung Vosk (im Browser) mit deutschem Modell, siehe `vendor/vosk/README.md` |
 | `manifest.webmanifest`, `icon-*.png` | Web-App für den Home-Bildschirm des iPads |
 | `src/lines.js` | Alle Sätze der Figuren (eine Quelle für Anzeige und Vertonung) |
 | `audio/texte/<text>/` | Hörbeispiele (Erzählstimme Carlotta) mit Wortzeiten |
@@ -86,12 +87,16 @@ Der API-Schlüssel liegt nie im Repository, sondern als Netzwerk-Secret (`xi-api
 - Figur gibt das Tempo vor; Lernstand wird pro Gerät im Browser gespeichert.
 - Überprüfung (80 %-Schwelle) per Checkliste der Lehrkraft.
 - Figuren als SVG mit einzeln beweglichen Körperteilen.
-- **Figur folgt der Stimme (Mikrofon):** Die App erkennt live die Silben (Lautstärkegipfel) und führt die Figur
-  im Lesetempo des Kindes über den Text; Stimmführung und Betonung werden kurz vor dem Wort angezeigt, an `||`
-  setzt sich die Figur und rückt bei Bedarf wieder auf die richtige Stelle.
-- **Feedback aus der Auswertung:** Nach jedem Teil wird die Aufnahme mit `ProsodyCore` ausgewertet; die Figur spricht
-  über die Teilkompetenz mit den meisten Fehlern, die konkrete Stelle steht in der Sprechblase.
-- **Überprüfung:** Der Prüfteil wird automatisch ausgewertet, die Checkliste der Lehrkraft ist vorausgefüllt;
-  freigeschaltet wird erst nach Bestätigung durch die Lehrkraft.
-- Die Grenzwerte aus dem Labor gelten auf demselben Gerät auch für die App.
-- Ohne Mikrofon-Freigabe gibt die Figur das Tempo vor (ohne automatische Auswertung).
+- **Kompetenzstufen:** Stufe 1 = Phrasierung + Pausensetzung, Stufe 2 = Betonung + Stimmführung (kumulativ).
+  Lesetempo ist eine optionale Sternchenaufgabe. Die 80-%-Schwelle gilt summiert über alle Kompetenzen der Stufe
+  (ohne Lesetempo). Die Niveaustufe bestimmt nur die Texte.
+- **Figur folgt den gelesenen Wörtern:** Spracherkennung (Vosk) direkt auf dem Gerät, beschränkt auf die Wörter des
+  Textabschnitts. Die Figur geht nur weiter, wenn die Wörter in Lesereihenfolge erkannt werden; Geräusche oder fremde
+  Sätze bewegen sie nicht. Sie bleibt etwa ein Wort voraus und zeigt Stimmführung und Betonung kurz vorher.
+- **Feedback aus der Auswertung:** Auswertung mit den erkannten Wortzeiten; nicht gelesene Wörter werden nicht gewertet.
+  Die Figur spricht über die aktuelle Kompetenzstufe, liest den Beispielsatz vor (Erzählstimme) und zeigt dabei nur die
+  Bewegungen dieser Stufe; die Erklärung wird gesprochen und mit Bewegung gezeigt.
+- **Zeig es mir** im Textbereich jederzeit; alle Aktionen sind unterbrechbar.
+- **Überprüfung:** automatisch vorausgefüllt, Freischaltung erst nach Bestätigung durch die Lehrkraft.
+- **Lehrkraft-Bereich mit PIN** (pro Gerät), optional Vorab-Hörbeispiel vor jedem neuen Teil.
+- Ohne Mikrofon-Freigabe oder ohne Worterkennung gibt die Figur das Tempo vor (ohne automatische Auswertung).

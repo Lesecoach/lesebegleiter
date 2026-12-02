@@ -65,6 +65,7 @@
     L.explain_2 = `Pass auf: Wenn ich ${F.w.emph}, sagst du das Wort etwas stärker. Wenn ich ${F.w.up}, geht deine Stimme nach oben. Wenn ich ${F.w.down}, geht sie nach unten.`;
     L.explain_tempo = `Und mein Tempo zeigt dir, wie schnell du lesen kannst. Schwere Stellen darfst du langsamer lesen.`;
     L.example_intro = `Hör mal, so klingt der Satz:`;
+    L.not_heard = `Hm, ich habe die Wörter aus dem Text nicht gehört. Lies den Teil bitte noch einmal laut vor.`;
     L.end_done = `Super gemacht! Du hast heute fleißig vorgelesen und am Ende einen Teil ganz allein geschafft. Ich freue mich schon auf das nächste Mal!`;
     L.end_early = `Danke fürs Lesen! Für heute hören wir auf. Deine Lehrkraft bekommt Bescheid, und beim nächsten Mal machen wir zusammen weiter.`;
     return L;

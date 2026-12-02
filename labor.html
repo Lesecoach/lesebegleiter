@@ -273,11 +273,14 @@ const ProsodyCore = (()=>{
     const items = [];
     const add = (comp, i, label, status, value) => items.push({comp, word:i, label, status, value});
     const N = words.length;
+    const U = i => !!(WT[i] && WT[i].unread);
+    const NR = "nicht gelesen – nicht gewertet";
     // pauses and stalls
     const stalls = [];
     for(let i=0;i<N-1;i++){
       const g = maxSilBetween(seg, WT[i].lastNuc, WT[i+1].firstNuc);
       words[i]._gap = g;
+      if(U(i) || U(i+1)){ words[i]._gap = 0; if(words[i].pause > 0) add("pau", i, `Pause nach „${words[i].text}“`, "skip", NR); continue; }
       if(g >= P.stall && !(words[i].pause>0)) stalls.push({word:i+1, dur:g});
       if(words[i].pause > 0) add("pau", i, `Pause nach „${words[i].text}“`, g >= P.minPause ? "ok" : "no", `${g.toFixed(2)} s`);
     }
@@ -285,6 +288,7 @@ const ProsodyCore = (()=>{
     const units = {}; words.forEach((w,i)=>{ (units[w.unit] = units[w.unit]||[]).push(i); });
     for(const u of Object.values(units)){
       if(u.length < 2) continue;
+      if(u.some(U)){ add("phr", u[0], `„${u.map(i=>words[i].text).join(" ")}“ zusammenhängend`, "skip", NR); continue; }
       let worst = 0, stalled = false;
       for(let k=0;k<u.length-1;k++){ const g = words[u[k]]._gap || 0; if(g >= P.stall) stalled = true; else worst = Math.max(worst, g); }
       const txt = u.map(i=>words[i].text).join(" ");
@@ -294,8 +298,10 @@ const ProsodyCore = (()=>{
     const sentOf = []; let sId = 0; words.forEach((w,i)=>{ sentOf[i] = sId; if(w.pause >= 0.5) sId++; });
     words.forEach((w,i)=>{
       if(!w.em) return;
+      if(U(i)){ add("emph", i, `„${w.text}“ hervorgehoben`, "skip", NR); return; }
       const me = feat(sig, WT[i].start, WT[i].end), myDur = sec(WT[i].end - WT[i].start)/WT[i].syl;
       const nb = []; for(let d=1; d<=4 && nb.length<4; d++){ for(const j of [i-d, i+d]){ if(j>=0 && j<N && sentOf[j]===sentOf[i] && !words[j].em && nb.length<4) nb.push(j); } }
+      const nbRead = nb.filter(j=>!U(j)); nb.length = 0; nb.push(...nbRead);
       if(!nb.length || WT[i].sure < 0.5){ add("emph", i, `„${w.text}“ hervorgehoben`, "unsure", "zu wenig Vergleich"); return; }
       const f = nb.map(j=>({...feat(sig, WT[j].start, WT[j].end), dur: sec(WT[j].end - WT[j].start)/WT[j].syl}));
       const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
@@ -308,6 +314,7 @@ const ProsodyCore = (()=>{
     // intonation at the end of the marked word
     words.forEach((w,i)=>{
       if(!w.tone) return;
+      if(U(i)){ add("into", i, `„${w.text}“ ${{up:"steigend", down:"fallend", updown:"steigend-fallend"}[w.tone]}`, "skip", NR); return; }
       const a = Math.max(WT[i].start, WT[i].lastNuc - 10), b = Math.min(sig.n, WT[i].lastNuc + 30, WT[i+1] ? WT[i+1].start : sig.n);
       const pts = []; for(let k=(w.tone==="updown"?WT[i].start:a); k<b; k++) if(sig.f0[k]) pts.push([k, st(sig.f0[k])]);
       const name = {up:"steigend", down:"fallend", updown:"steigend-fallend"}[w.tone];
@@ -332,6 +339,8 @@ const ProsodyCore = (()=>{
         let syl = 0; for(let k=s0;k<=i;k++) syl += WT[k].syl;
         const T = Math.max(0.2, sec(b-a) - silT), rate = syl / T;
         const head = words.slice(s0, Math.min(i+1, s0+3)).map(w=>w.text).join(" ");
+        let anyU = false; for(let k=s0;k<=i;k++) if(U(k)) anyU = true;
+        if(anyU){ add("tempo", s0, `Satz ${sn} („${head} …“)`, "skip", NR); s0 = i+1; sn++; continue; }
         add("tempo", s0, `Satz ${sn} („${head} …“)`, rate < P.rateMin || rate > P.rateMax ? "no" : "ok", `${rate.toFixed(1)} Silben/s`);
         items[items.length-1].num = rate; items[items.length-1].last = i;
         s0 = i+1; sn++;
@@ -342,18 +351,41 @@ const ProsodyCore = (()=>{
   const mean3 = a => a.reduce((x,y)=>x+y,0)/a.length;
   function slope(p){ const n=p.length; let sx=0,sy=0,sxx=0,sxy=0; for(const [x,y] of p){ sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; } const d = n*sxx - sx*sx; return d ? (n*sxy - sx*sy)/d : 0; }
 
-  function run(samples, sr, words, P){
+  /* word times from speech recognition: [startSec, endSec] per word, null = not recognised.
+     A single missing word between two recognised ones is treated as read (e.g. a name the
+     recogniser does not know); longer gaps count as "nicht gelesen" and are not evaluated. */
+  function timesFromRecognition(words, wt){
+    const fr = s=>Math.max(0, Math.round(s*SR/HOP));
+    const n = words.length, t = wt.slice(0, n);
+    const unread = t.map((v,i)=>!v && !(i>0 && t[i-1] && i+1<n && t[i+1]));
+    const WT = []; let lastEnd = 0;
+    for(let i=0;i<n;i++){
+      let v = t[i];
+      if(!v && !unread[i]) v = [t[i-1][1], t[i+1][0]];
+      const syl = syllables(words[i].text);
+      if(!v){ WT.push({start:fr(lastEnd), end:fr(lastEnd), firstNuc:fr(lastEnd), lastNuc:fr(lastEnd), syl, sure:0, unread:true}); continue; }
+      const a = fr(v[0]), b = Math.max(fr(v[1]), a+3);
+      WT.push({start:a, end:b, firstNuc:Math.min(b, a+3), lastNuc:Math.max(a+1, b-4), syl, sure:1, unread:false});
+      lastEnd = v[1];
+    }
+    return WT;
+  }
+  function run(samples, sr, words, P, opts){
     P = Object.assign({}, DEFAULTS, P||{});
     const x = resample(samples, sr);
     const sig = analyzeSignal(x);
     const seg = segment(sig, P);
-    if(seg.first < 0 || seg.nuc.length < 2) return {error:"Keine Sprache erkannt. Ist das Mikrofon frei und laut genug?", sig, seg, x};
-    const al = align(words, seg, P);
-    const WT = wordTimes(words, al, seg);
+    const rec = opts && opts.wordTimes;
+    const readCount = rec ? rec.filter(Boolean).length : 0;
+    if(rec && readCount < 2) return {error:"Es wurden kaum Wörter aus dem Text erkannt.", sig, seg, x, notRead:true};
+    if(seg.first < 0 || (!rec && seg.nuc.length < 2)) return {error:"Keine Sprache erkannt. Ist das Mikrofon frei und laut genug?", sig, seg, x};
+    const al = rec ? null : align(words, seg, P);
+    const WT = rec ? timesFromRecognition(words, rec) : wordTimes(words, al, seg);
     const ev = evaluate(words, sig, seg, WT, P);
     const dur = sec(seg.last - seg.first);
     const sylTotal = WT.reduce((s,w)=>s+w.syl,0);
-    return {x, sig, seg, al, WT, ...ev, dur, wpm: words.length / (dur/60), sylTotal, nucCount: seg.nuc.length, P};
+    const notRead = WT.map((w,i)=>w.unread ? i : -1).filter(i=>i>=0);
+    return {x, sig, seg, al, WT, ...ev, dur, wpm: (words.length - notRead.length) / (dur/60), sylTotal, nucCount: seg.nuc.length, P, notRead, recognised: !!rec};
   }
   const PKEY = "lesebegleiter.labor.params";
   function loadParams(){ const P = Object.assign({}, DEFAULTS); try{ Object.assign(P, JSON.parse(localStorage.getItem(PKEY) || "{}")); }catch(e){} return P; }
