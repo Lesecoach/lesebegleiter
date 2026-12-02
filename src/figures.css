@@ -59,13 +59,12 @@
 .sit .fg.dog .bob,.sit .fg.lion .bob{animation:none}
 
 /* Löwe Fiete: Kopf heben, Maul auf, Mähne leuchtet */
-.fg.lion .maw{transform-origin:164px 75px;transform:scaleY(.12)}
+.fg.lion .maw{transform-origin:164px 76px;transform:scaleY(.12)}
+.fg.lion .jaw{transform-origin:164px 80px}
 .fg.lion .rays{opacity:0;transform-origin:146px 60px}
 .fg.lion .mane{transform-origin:146px 60px}
-.emph .fg.lion .head{animation:none;transform:rotate(-16deg)}
-.emph .fg.lion .maw{transform:scaleY(1)}
-.emph .fg.lion .mane{fill:#ffb52e;transform:scale(1.06)}
-.emph .fg.lion .rays{opacity:1;animation:fgSpin 1.4s linear infinite}
+.emph .fg.lion .maw{transform:scale(1.45,1.9)}
+.emph .fg.lion .jaw{transform:translateY(7px)}
 
 /* Einhorn Funkel: galoppiert, Horn leuchtet */
 .fg.unicorn .mane,.fg.unicorn .mane-front{transform-origin:146px 40px;animation:fgSway 1.8s ease-in-out infinite}
@@ -82,7 +81,8 @@
 .moving .fg.unicorn .bob{animation:fgRock .44s ease-in-out infinite}
 .moving .fg.unicorn .mane,.moving .fg.unicorn .mane-front{animation-duration:.4s}
 .moving .fg.unicorn .tail{animation:fgSway .4s ease-in-out infinite}
-.emph .fg.unicorn .hornglow{opacity:1;animation:fgPulse .9s ease-in-out infinite}
+.emph .fg.unicorn .hornglow{opacity:1;animation:fgPulseBig .7s ease-in-out infinite}
+.emph .fg.unicorn .pose{transform:rotate(-7deg)}
 .emph .fg.unicorn .spark{animation:fgTwinkle .9s ease-out infinite}
 .emph .fg.unicorn .s2{animation-delay:.15s}.emph .fg.unicorn .s3{animation-delay:.3s}
 .emph .fg.unicorn .head{animation:none;transform:rotate(-6deg)}
@@ -168,6 +168,7 @@
 @keyframes fgSpinFast{to{transform:rotate(360deg)}}
 @keyframes fgSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
 @keyframes fgRock{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-7px) rotate(-3deg)}65%{transform:translateY(-2px) rotate(2deg)}}
+@keyframes fgPulseBig{0%,100%{transform:scale(1.25)}50%{transform:scale(1.6)}}
 @keyframes fgPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
 @keyframes fgTwinkle{0%{opacity:0;transform:scale(.3) rotate(0)}35%{opacity:1;transform:scale(1.2) rotate(30deg)}100%{opacity:0;transform:scale(.6) rotate(80deg)}}
 @keyframes fgIdleCar{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}

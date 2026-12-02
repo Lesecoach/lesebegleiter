@@ -80,7 +80,8 @@
         <circle cx="160" cy="38" r="7.5" fill="#e9a93a"/><circle cx="160" cy="38" r="3.6" fill="#f3b39a"/>
         <circle cx="150" cy="62" r="21.5" fill="#f0b448"/>
         <ellipse cx="164" cy="71" rx="13.5" ry="9.5" fill="#fbe7bf"/>
-        <g class="maw"><ellipse cx="164" cy="80" rx="7.5" ry="6.5" fill="#7a2626"/><ellipse cx="164" cy="83.5" rx="4.2" ry="2.4" fill="#e86f86"/></g>
+        <g class="maw"><ellipse cx="164" cy="80" rx="7.5" ry="6.5" fill="#7a2626"/><ellipse cx="164" cy="83.5" rx="4.2" ry="2.4" fill="#e86f86"/><path d="M158.5 76.5 l2 2.6 l2 -2.6 M165.5 76.5 l2 2.6 l2 -2.6" fill="#fff"/></g>
+        <g class="jaw"><path d="M155 82 Q164 90 173 82 Q164 86 155 82 Z" fill="#fbe7bf"/></g>
         <path d="M157 77 Q164 81.5 171 77" fill="none" stroke="#5a3420" stroke-width="2" stroke-linecap="round"/>
         <path d="M168.5 62.5 L177.5 62.5 L173 68.5 Z" fill="#5a3420" stroke="#5a3420" stroke-width="2" stroke-linejoin="round"/>
         <g class="eyes"><circle cx="148" cy="56" r="5.5" fill="#2b1d14"/><circle cx="150" cy="54" r="1.8" fill="#fff"/><circle cx="161" cy="54" r="5" fill="#2b1d14"/><circle cx="163" cy="52" r="1.6" fill="#fff"/></g>
@@ -120,7 +121,7 @@
         <g class="eyes"><circle cx="157.5" cy="45.5" r="4.8" fill="#2b1d3a"/><circle cx="159" cy="44" r="1.6" fill="#fff"/></g>
         <path d="M153 41.5 l-3.2 -2.6 M155 40.2 l-1.4 -3.6" stroke="#2b1d3a" stroke-width="1.4" stroke-linecap="round"/>
         <g class="hornglow"><circle cx="170" cy="8" r="15" fill="#ffe27a" opacity=".55"/><circle cx="170" cy="8" r="7" fill="#fff6c8"/>
-          ${star(186, 0, 6, "#ffcf33", "spark s1")}${star(156, -6, 5, "#ffcf33", "spark s2")}${star(188, 20, 4.5, "#ffcf33", "spark s3")}</g>
+          ${star(188, -2, 8, "#ffcf33", "spark s1")}${star(154, -8, 7, "#ffcf33", "spark s2")}${star(192, 20, 6, "#ffcf33", "spark s3")}${star(170, -16, 6, "#f59ac0", "spark s2")}</g>
       </g></g></g>`);
   }
 

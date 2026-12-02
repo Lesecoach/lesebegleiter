@@ -7,7 +7,7 @@
     dog:     {name:"Fino",   role:"dein Lesebegleiter",
               w:{walk:"ohne Halt über die Wörter laufe", pause:"Sitz mache", emph:"Männchen mache", up:"hochspringe", down:"mich hinlege", updown:"hochspringe und mich gleich hinlege"}},
     lion:    {name:"Fiete",  role:"dein Lesebegleiter",
-              w:{walk:"gleichmäßig über die Wörter laufe", pause:"mich kurz hinsetze", emph:"den Kopf hebe und brülle", up:"einen Hügel hinauflaufe", down:"einen Hügel hinunterlaufe", updown:"erst hinauf- und dann hinunterlaufe"}},
+              w:{walk:"gleichmäßig über die Wörter laufe", pause:"mich kurz hinsetze", emph:"mein Maul weit aufreiße", up:"einen Hügel hinauflaufe", down:"einen Hügel hinunterlaufe", updown:"erst hinauf- und dann hinunterlaufe"}},
     car:     {name:"Ferri",  role:"dein Lesebegleiter",
               w:{walk:"ohne Halt über die Wörter fahre", pause:"stehen bleibe", emph:"meine Scheinwerfer leuchten lasse", up:"eine Rampe hochfahre", down:"eine Rampe runterfahre", updown:"hoch- und gleich wieder runterfahre"}},
     dragon:  {name:"Frido",  role:"dein Lesebegleiter",
@@ -21,7 +21,7 @@
                 up:"geht deine Stimme nach oben", down:"geht deine Stimme nach unten", updown:"geht deine Stimme erst hoch und dann runter"};
   const KID = {phr:"Wörter zusammen lesen", pau:"Pausen machen", emph:"wichtige Wörter stark machen", into:"die Stimme hoch und runter bewegen", tempo:"ein passendes Tempo finden"};
   /* alle Kombinationen, die über Niveaustufen (Variante A) oder Einzelkompetenz (Variante B) vorkommen */
-  const COMP_SETS = [["phr"],["pau"],["emph"],["into"],["tempo"],["phr","pau"],["phr","pau","emph"],["phr","pau","emph","into"],["phr","pau","emph","into","tempo"]];
+  const COMP_SETS = [["phr","pau"],["phr","pau","tempo"],["emph","into"],["emph","into","tempo"],["phr","pau","emph","into"],["phr","pau","emph","into","tempo"]];
   const list = a => a.length > 1 ? a.slice(0,-1).join(", ") + " und " + a[a.length-1] : a[0];
 
   function FIG_LINES(fig){
@@ -59,6 +59,12 @@
     L.pause_break = `Okay, wir machen eine kurze Pause. Strecke dich mal und atme tief durch. Wenn du bereit bist, tippe auf Weiter.`;
     L.easier = `Kein Problem! Wir nehmen einen leichteren Text. Den anderen Text versuchen wir später wieder.`;
     L.no_easier = `Einen leichteren Text habe ich gerade nicht. Wollen wir diesen Teil noch einmal ganz langsam zusammen lesen?`;
+    L.choose_text = `Möchtest du einen leichteren Text lesen, oder bleibst du bei diesem Text?`;
+    L.stay_text = `Super, wir bleiben bei diesem Text. Du schaffst das!`;
+    L.explain_1 = `Pass auf: Wenn ich ${F.w.walk}, gehören die Wörter zusammen. Lies sie in einem Rutsch. Wenn ich ${F.w.pause}, machst du eine kleine Pause.`;
+    L.explain_2 = `Pass auf: Wenn ich ${F.w.emph}, sagst du das Wort etwas stärker. Wenn ich ${F.w.up}, geht deine Stimme nach oben. Wenn ich ${F.w.down}, geht sie nach unten.`;
+    L.explain_tempo = `Und mein Tempo zeigt dir, wie schnell du lesen kannst. Schwere Stellen darfst du langsamer lesen.`;
+    L.example_intro = `Hör mal, so klingt der Satz:`;
     L.end_done = `Super gemacht! Du hast heute fleißig vorgelesen und am Ende einen Teil ganz allein geschafft. Ich freue mich schon auf das nächste Mal!`;
     L.end_early = `Danke fürs Lesen! Für heute hören wir auf. Deine Lehrkraft bekommt Bescheid, und beim nächsten Mal machen wir zusammen weiter.`;
     return L;
