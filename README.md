@@ -19,6 +19,7 @@ Phrasierung, Pausen, Betonung, Stimmführung und Lesetempo sichtbar macht.
 | `src/figuren.html` | Vorschauseite aller Figuren |
 | `src/prosody.js` | Analyse-Kern (`ProsodyCore`), gemeinsam für App und Labor |
 | `src/labor.html` | Prosodie-Labor: Aufnahme, Zeitleiste, Kalibrierung der Grenzwerte |
+| `vendor/qr/`, `vendor/pdf/` | QR-Codes (qrcode-generator) und PDF-Erzeugung (jsPDF) für die Klassenverwaltung |
 | `vendor/vosk/`, `models/` | Spracherkennung Vosk (im Browser) mit deutschem Modell, siehe `vendor/vosk/README.md` |
 | `manifest.webmanifest`, `icon-*.png` | Web-App für den Home-Bildschirm des iPads |
 | `src/lines.js` | Alle Sätze der Figuren (eine Quelle für Anzeige und Vertonung) |
@@ -81,6 +82,31 @@ Hörbeispiel Wort für Wort mit, und „Hilfe bei einem Wort“ spielt das Wort 
 Neu vertonen nach Textänderungen: `python3 tools/tts.py texts` (nur geänderte Teile).
 
 Der API-Schlüssel liegt nie im Repository, sondern als Netzwerk-Secret (`xi-api-key` für `api.elevenlabs.io`) in der Cloud-Umgebung. Fehlt eine Audiodatei, spricht die App den Satz mit der Ersatzstimme des Geräts.
+
+## Technische Anforderungen
+
+- **Lautstärke:** Alle Sprachausgaben (Figuren, Hörbeispiele, Erklärungen) sind technisch kalibriert auf
+  einheitlich −16 LUFS (EBU R128, `ffmpeg loudnorm`), Spitzen höchstens −2 dBTP. Die Hörbeispiele sind damit nicht
+  lauter als die Figuren. Figurensätze sind zusätzlich ohne Stille am Anfang und Ende geschnitten, damit zwischen
+  Sätzen keine langen Pausen entstehen. Neue Audios werden beim Erzeugen automatisch kalibriert
+  (`python3 tools/tts.py normalize` für alle vorhandenen). Die Ersatzstimme des Geräts spielt mit reduzierter Lautstärke.
+- **Figur und Lesen:** Die Figur liest im festgelegten Modelltempo (60/80/100 Wörter pro Minute) vor; Pausen,
+  Betonungen und Stimmführung folgen der Textmarkierung. Gleichzeitig laufen immer: Aufnahme, Spracherkennung
+  (Vosk, auf dem Gerät), Inhaltsprüfung (nur Wörter des Textes in Lesereihenfolge), Markierung der gelesenen Wörter,
+  Prosodieanalyse, Rückmeldungen und Fortschrittsmessung.
+- **Klassenverwaltung:** Klassen anlegen; Kinder einzeln („Name“: Vorname oder Pseudonym) oder per CSV-Import
+  hinzufügen; Profile bearbeiten und entfernen; je Kind ein Schülerprofil mit Förderschwerpunkt, Textniveau,
+  Modelltempo und weiteren Einstellungen.
+- **QR-Codes:** Pro Schülerprofil ein eindeutiger QR-Code mit nur einem Zugriffsschlüssel (`…/#k=<schlüssel>`), ohne
+  Namen oder Lerndaten. Neu erzeugen macht den alten Code ungültig. Download einzeln oder gesammelt als druckfertige
+  PDF (A4, 12 pro Seite, mit Namen beschriftet). Nach dem Scannen startet die App ohne Anmeldung im Übungsbereich des
+  Kindes mit seinen Einstellungen; Lehrkraft-Bereich, Klassenverwaltung und andere Profile sind per PIN gesperrt.
+- **Speicherung:** Klassen, Schülerprofile, QR-Zuordnungen, Fördereinstellungen und Lernfortschritte werden
+  dauerhaft im Browser des Geräts gespeichert und eindeutig dem Profil zugeordnet. Für weitere iPads werden die
+  Klassendaten als Datei exportiert und dort importiert. **Wichtig:** Auf iPads haben Safari und eine auf den
+  Home-Bildschirm gelegte App getrennte Speicher; ein gescannter QR-Code öffnet Safari. Die Klassendaten müssen daher
+  in Safari eingerichtet (oder importiert) sein. Ein zentraler Server, der Daten geräteübergreifend synchronisiert,
+  ist (noch) nicht Teil der App.
 
 ## Stand
 

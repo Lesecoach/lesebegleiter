@@ -13,6 +13,9 @@ Aufrufe (im Repository-Ordner):
                                              # nur neue oder geänderte Sätze werden erzeugt
   python3 tools/tts.py texts [--dry]         # Hörbeispiele aller Lesetexte (Erzählstimme) nach audio/texte/<text>/<teil>.mp3
                                              # dazu <teil>.json mit Start/Ende jedes Worts (für Figur und Worthilfe)
+  python3 tools/tts.py normalize             # alle Audios auf einheitliche Lautheit (-16 LUFS) bringen;
+                                             # Figurensätze zusätzlich ohne Stille am Anfang/Ende (Hörbeispiele nicht,
+                                             # sonst stimmen die Wortzeiten nicht mehr)
 """
 import json, os, re, sys, base64, hashlib, pathlib, subprocess, urllib.request, urllib.error
 
@@ -99,10 +102,38 @@ def lines(dry=False):
         out = ROOT / "audio" / "figuren" / fig / f"{key}.mp3"
         tts(vid, text, out, {"stability": 0.45, "similarity_boost": 0.8, "style": 0.35, "use_speaker_boost": True})
         out.with_suffix(".json").unlink(missing_ok=True)
+        normalize_file(out, trim=True)
         man.setdefault(fig, {})[key] = h
         man_file.write_text(json.dumps(man, indent=1, sort_keys=True), encoding="utf-8")   # nach jedem Satz sichern
         if i % 20 == 0 or i == len(todo):
             print(f"{i}/{len(todo)} fertig")
+
+TARGET_LUFS = -16.0
+
+def normalize_file(path, trim):
+    """Lautheit angleichen (EBU R128, ffmpeg loudnorm); trim=True schneidet Stille am Anfang/Ende ab."""
+    path = pathlib.Path(path)
+    filt = "loudnorm=I=%s:TP=-2:LRA=11" % TARGET_LUFS
+    if trim:
+        filt = ("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,"
+                "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08,areverse," + filt)
+    tmp = path.with_suffix(".norm.mp3")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(path), "-af", filt,
+                    "-ar", "44100", "-ac", "1", "-b:a", "64k", str(tmp)], check=True)
+    tmp.replace(path)
+
+def normalize_all():
+    figs = sorted((ROOT / "audio" / "figuren").glob("*/*.mp3"))
+    texts = sorted((ROOT / "audio" / "texte").glob("*/*.mp3"))
+    samples = sorted((ROOT / "audio" / "proben").glob("*.mp3"))
+    for i, f in enumerate(figs + samples, 1):
+        normalize_file(f, trim=True)
+        if i % 50 == 0: print(f"{i}/{len(figs)+len(samples)} Figurensätze/Proben")
+    for i, f in enumerate(texts, 1):
+        normalize_file(f, trim=False)
+    mark = ROOT / "audio" / "normalized.json"
+    mark.write_text(json.dumps({"lufs": TARGET_LUFS, "figuren": len(figs), "texte": len(texts), "proben": len(samples)}), encoding="utf-8")
+    print(f"fertig: {len(figs)} Figurensätze, {len(texts)} Hörbeispiele, {len(samples)} Proben auf {TARGET_LUFS} LUFS")
 
 NARRATOR = {"voice_id": "hSzY2zmYNQPukJaIll7k", "name": "Carlotta"}
 
@@ -166,6 +197,7 @@ def texts(dry=False):
     for k, (sl, pi, src, txt, h) in enumerate(todo, 1):
         out = ROOT / "audio" / "texte" / sl / f"{pi}.mp3"
         tts(vid, txt, out, {"stability": 0.6, "similarity_boost": 0.8, "style": 0.25, "use_speaker_boost": True})
+        normalize_file(out, trim=False)
         al = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
         words = parse_words(src)
         times = word_times(words, al)
@@ -182,4 +214,5 @@ if __name__ == "__main__":
     elif cmd == "samples": samples(sys.argv[2] if len(sys.argv) > 2 else str(ROOT / "tools" / "voice-plan.json"))
     elif cmd == "lines": lines("--dry" in sys.argv)
     elif cmd == "texts": texts("--dry" in sys.argv)
+    elif cmd == "normalize": normalize_all()
     else: sys.exit(__doc__)

@@ -45,6 +45,8 @@ button{font:inherit;color:inherit}
 .brand-mark{width:34px;height:34px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
 .top-spacer{flex:1}
 .micchip{color:var(--ink)}
+.navbtn{gap:6px}
+.readbar #btnGo{order:-1}
 .modebadge{font-size:14px;margin:8px 0 0;padding:6px 12px;border-radius:10px;display:inline-block}
 .modebadge.on{background:var(--leaf-soft);color:var(--ink)}
 .modebadge.off{background:var(--sun-soft);color:var(--ink)}
@@ -127,6 +129,7 @@ button{font:inherit;color:inherit}
 .phr .wt.u0{background:var(--tint1)} .phr .wt.u1{background:var(--tint2)}
 .phr .wt.u0.cont{box-shadow:.34em 0 0 var(--tint1)} .phr .wt.u1.cont{box-shadow:.34em 0 0 var(--tint2)}
 .wt.read{color:var(--muted)}
+.wt.heard{border-bottom:4px solid var(--leaf);border-radius:7px 7px 2px 2px}
 .wt.cur{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-color:var(--accent)}
 .wt.glow{background:var(--sun-soft)!important;box-shadow:0 0 0 3px var(--sun),0 0 18px 4px var(--sun)!important}
 .showmarks .wt.em{font-weight:700}
@@ -192,6 +195,14 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
 .pct.ok{color:var(--leaf)} .pct.no{color:var(--berry)}
 .evalitems{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .evalitems label{display:inline-flex;gap:6px;align-items:center;padding:4px 9px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:14.5px;cursor:pointer}
+.kidrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);margin-bottom:6px}
+.kidrow.sel{border-color:var(--accent);background:var(--accent-soft)}
+.kidrow .kn{font-weight:700}
+.kidrow small{color:var(--muted);display:block;font-size:13px}
+.kidrow .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:640px){.kidrow{grid-template-columns:1fr}.kidrow .acts{justify-content:flex-start}}
+.qrbox{display:grid;place-items:center;gap:10px;text-align:center}
+.qrbox svg{width:min(260px,70vw);height:auto;background:#fff;padding:10px;border-radius:12px}
 .evalitems label.unsure{border-color:var(--sun)}
 .evalitems label:has(input:checked){border-color:var(--leaf);background:var(--leaf-soft)}
 .note{border-left:4px solid var(--sun);background:var(--sun-soft);padding:10px 14px;border-radius:0 12px 12px 0;font-size:15px}
@@ -204,6 +215,8 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
   <header class="top">
     <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6c3-1.5 6-1.5 9 0v13c-3-1.5-6-1.5-9 0z"/><path d="M21 6c-3-1.5-6-1.5-9 0v13c3-1.5 6-1.5 9 0z"/></svg></span>Lesebegleiter</div>
     <span class="top-spacer"></span>
+    <button class="btn ghost small navbtn" id="btnBack" type="button" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Zurück</button>
+    <button class="btn ghost small navbtn" id="btnHome" type="button" hidden aria-label="Zur Startseite" title="Zur Startseite"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
     <span class="chip" id="timerChip" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span id="timerTxt">0:00</span></span>
     <button class="btn ghost small" id="btnTeacher" type="button">Lehrkraft</button>
   </header>
@@ -217,6 +230,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
         <p style="font-size:20px;max-width:34ch;margin:0">Such dir einen Lesebegleiter aus. Er läuft über deinen Text und zeigt dir, wo du Pausen machst, welche Wörter wichtig sind und wann deine Stimme hoch oder runter geht.</p>
         <div class="parade" id="parade"></div>
         <div class="row"><button class="btn big" id="btnStart" type="button">Los geht's</button></div>
+        <p class="muted" id="kidHint" hidden style="margin:0;font-size:16px">Scanne deinen persönlichen QR-Code, dann geht es mit deinen Einstellungen weiter.</p>
       </div>
       <aside class="card today">
         <p class="eyebrow">Heute eingestellt</p>
@@ -253,6 +267,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
   <!-- READ -->
   <section class="screen" id="s-read" hidden>
     <div class="readbar">
+      <button class="btn" id="btnGo" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>Start</span></button>
       <div class="steps" id="steps" aria-label="Fortschritt"></div>
       <span class="chip micchip" id="micChip" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Ich höre zu<i class="lvl"><b id="micLvl"></b></i></span>
       <span class="task" id="taskTxt"></span>
@@ -262,7 +277,6 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
       <div class="stage" id="readStage"></div>
     </div>
     <div class="controls">
-      <button class="btn big" id="btnGo" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>Start</span></button>
       <button class="btn ghost" id="btnHold" type="button" hidden>Kurz anhalten</button>
       <button class="btn soft" id="btnDone" type="button" hidden>Fertig gelesen</button>
       <span class="top-spacer"></span>
@@ -288,9 +302,27 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
   <section class="screen" id="s-teacher" hidden>
     <div class="row" style="margin-bottom:12px"><h1 style="font-size:30px">Bereich für Lehrkräfte</h1><span class="top-spacer"></span><button class="btn ghost" data-go="home" type="button">Zurück zum Kind</button></div>
     <div class="teacher">
+      <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+      <div class="card" id="classCard">
+        <h2 style="font-size:22px">Klassen und Kinder</h2>
+        <div class="row" style="margin-top:10px">
+          <select id="clSel" aria-label="Klasse" style="flex:1;min-width:160px"></select>
+          <input type="text" id="clNew" placeholder="z. B. Klasse 4a" aria-label="Neue Klasse" style="flex:1;min-width:140px;width:auto">
+          <button class="btn small" id="btnClAdd" type="button">Klasse anlegen</button>
+        </div>
+        <div id="kidList" style="margin-top:12px"></div>
+        <div class="field" style="margin-top:12px"><label for="kidName">Name</label>
+          <div class="row"><input type="text" id="kidName" maxlength="40" placeholder="Vorname oder Pseudonym" style="flex:1;min-width:160px;width:auto"><button class="btn small" id="btnKidAdd" type="button">Kind hinzufügen</button>
+          <label class="btn ghost small" for="csvIn" style="cursor:pointer">Klassenliste importieren (CSV)</label><input type="file" id="csvIn" accept=".csv,.txt,text/csv,text/plain" hidden></div>
+          <small>Der Lernstand wird unter dieser Kennung auf diesem Gerät gespeichert. CSV: ein Name pro Zeile (erste Spalte).</small></div>
+        <div class="row"><button class="btn soft small" id="btnQrMake" type="button">QR-Codes erstellen</button><button class="btn ghost small" id="btnQrPdf" type="button">Alle QR-Codes als PDF</button></div>
+        <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:15px">Auf andere iPads übertragen</summary>
+          <p class="muted" style="font-size:14px;margin:8px 0">Klassen, Profile, QR-Zuordnungen und Lernstände liegen auf diesem Gerät. Für ein anderes iPad hier exportieren und dort importieren.</p>
+          <div class="row"><button class="btn ghost small" id="btnExport" type="button">Klassendaten exportieren</button><label class="btn ghost small" for="impIn" style="cursor:pointer">Klassendaten importieren</label><input type="file" id="impIn" accept=".json,application/json" hidden></div></details>
+      </div>
       <form class="card" id="setupForm" autocomplete="off">
-        <h2 style="font-size:22px;margin-bottom:14px">Sitzung vorbereiten</h2>
-        <div class="field"><label for="fKennung">Pseudonymisierte Kennung</label><input type="text" id="fKennung" maxlength="40"><small>Keine Klarnamen. Der Lernstand wird unter dieser Kennung auf diesem Gerät gespeichert.</small></div>
+        <h2 style="font-size:22px;margin-bottom:14px" id="profileHead">Schülerprofil</h2>
+        <div class="field"><label for="fKennung">Name</label><input type="text" id="fKennung" maxlength="40"><small>Der Lernstand wird unter dieser Kennung auf diesem Gerät gespeichert.</small></div>
         <div class="field"><span class="lbl">Förderart</span>
           <div class="seg"><label><input type="radio" name="fVar" id="fVarA" value="A">A · Kompetenzstufen nacheinander</label><label><input type="radio" name="fVar" id="fVarB" value="B">B · Gezielt eine Kompetenzstufe</label></div></div>
         <div class="field"><span class="lbl">Niveaustufe (Schwierigkeit der Texte)</span>
@@ -301,10 +333,10 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
         <div class="field"><span class="lbl">Sternchenaufgabe</span><div class="seg"><label><input type="checkbox" id="fTempoStar">Lesetempo zusätzlich üben (zählt nicht zur 80-%-Schwelle)</label></div></div>
         <div class="field"><label for="fText">Lesetext</label><select id="fText"></select><small id="textHelp"></small></div>
         <div class="field"><span class="lbl">Wie bewegt sich die Figur?</span>
-          <div class="seg"><label><input type="radio" name="fMode" id="fModeT" value="tempo">Gibt das Tempo vor</label><label><input type="radio" name="fMode" id="fModeD" value="mic">Folgt der Stimme (Mikrofon)</label></div>
-          <small id="modeHelp">„Folgt der Stimme“: Das iPad hört über das Mikrofon mit, die Figur läuft im Lesetempo des Kindes mit, und nach jedem Teil wird das Vorlesen automatisch ausgewertet (Pausen, Wortgruppen, Betonung, Tonhöhe, Tempo). Alles bleibt auf dem Gerät. Kopfhörer mit Mikrofon empfohlen.</small></div>
-        <div class="field"><span class="lbl">Tempo der Figur</span>
-          <div class="seg"><label><input type="radio" name="fTempo" value="60">langsam (60 W/min)</label><label><input type="radio" name="fTempo" value="80">mittel (80 W/min)</label><label><input type="radio" name="fTempo" value="100">flott (100 W/min)</label></div></div>
+          <div class="seg"><label><input type="radio" name="fTempo" value="60">Langsam (60 Wörter/min.)</label><label><input type="radio" name="fTempo" value="80">Mittel (80 Wörter/min.)</label><label><input type="radio" name="fTempo" value="100">Flott (100 Wörter/min.)</label></div>
+          <small>Die Figur liest in diesem Modelltempo vor und gibt es vor; Pausen und Betonungen folgen der Textmarkierung. Zuhören, Worterkennung, Auswertung, Rückmeldungen und Lernstand laufen dabei immer mit (Mikrofon nötig, alles bleibt auf dem Gerät).</small></div>
+        <div class="field"><label for="fNotes">Hinweise der Lehrkraft (erscheinen im Bericht)</label><textarea id="fNotes" placeholder="z. B. braucht viel Ermutigung; Hörbeispiel aktiv anbieten"></textarea></div>
+        <h3 style="font-size:18px;margin:18px 0 10px">Für alle Kinder auf diesem Gerät</h3>
         <div class="field"><label for="fVoiceSel">Ersatzstimme (für Wörter, Hörbeispiele und falls eine KI-Stimme fehlt)</label>
           <div class="row"><select id="fVoiceSel" style="flex:1;min-width:200px"></select><button class="btn ghost small" id="btnVoiceTry" type="button">Probe hören</button></div>
           <div class="seg" style="margin-top:6px"><label><input type="radio" name="fRate" value="0.85">ruhiger</label><label><input type="radio" name="fRate" value="1">normal</label><label><input type="radio" name="fRate" value="1.12">zügiger</label></div>
@@ -312,9 +344,10 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
         <div class="field"><span class="lbl">Optionen</span>
           <div class="seg"><label><input type="checkbox" id="fVoice">Figur spricht (Sprachausgabe)</label><label><input type="checkbox" id="fMarks">Zeichen im Text zeigen</label><label><input type="checkbox" id="fPreListen">Vor jedem neuen Teil zuerst ein Hörbeispiel abspielen</label></div></div>
         <div class="field"><label for="fPin">PIN für diesen Bereich ändern</label><input type="text" id="fPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="neue PIN (4–8 Ziffern), leer lassen = unverändert" autocomplete="off"></div>
-        <div class="field"><label for="fNotes">Hinweise der Lehrkraft (erscheinen im Bericht)</label><textarea id="fNotes" placeholder="z. B. braucht viel Ermutigung; Hörbeispiel aktiv anbieten"></textarea></div>
+
         <div class="row"><button class="btn" type="submit">Speichern</button><span class="muted" id="saveState" style="font-size:14px"></span></div>
       </form>
+      </div>
 
       <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
         <div class="card" id="evalCard">
@@ -391,7 +424,9 @@ const FIGS = {
 };
 const FIG_ORDER = ["lion","dog","car","dragon","fairy","unicorn"];
 const MEAN = {phr:"gehören die Wörter zusammen. Lies sie in einem Rutsch", pau:"machst du eine kleine Pause", emph:"sagst du dieses Wort etwas stärker", up:"geht deine Stimme nach oben", down:"geht deine Stimme nach unten", updown:"geht deine Stimme erst hoch und dann runter"};
-const DEMO = "Am Morgen | lief Lisa **leise** in den **Garten**↘. || Da rief ihre Oma: | ⇧„Kommst du **mit**↗?“ ||";
+/* introduction examples: stage 1 shows only phrasing + pauses, stage 2 only emphasis + intonation */
+const DEMO1 = "Am Samstag | ging Lisa mit ihrem Hund | in den Park. || Dort spielten sie | den ganzen Nachmittag. ||";
+const DEMO2 = "⇧„Kommst du **mit**↗?“, fragte Lisa. || Da bellte Bruno ganz **laut**↘. ||";
 
 /* ---------- storage (per device) ---------- */
 const KEY = "lesebegleiter.v1";
@@ -404,6 +439,28 @@ let store = loadStore() || {
 if(store.config.mode==="dict") store.config.mode = "mic";
 if(!BUNDLES[store.config.single]) store.config.single = (["emph","into"].includes(store.config.single) ? "b2" : "b1");
 if(!store.config.micMigrated){ store.config.mode = "mic"; store.config.micMigrated = true; saveStore(); }
+store.classes = store.classes || []; store.kids = store.kids || {};
+const KID_KEYS = ["variant","level","single","tempoStar","preListen","tempo","text","marks","notes"];
+function newKey(n){ const a = new Uint8Array(n || 12); crypto.getRandomValues(a); const al = "abcdefghjkmnpqrstuvwxyz23456789"; return [...a].map(x=>al[x % al.length]).join(""); }
+function kidDefaults(){ const c = store.config; return {variant:"A", level:c.level||1, single:"b1", tempoStar:false, preListen:false, tempo:c.tempo||80, text:"auto", marks:false, notes:""}; }
+function kidName(id){ return (store.kids[id] && store.kids[id].name) || id; }
+/* a child becomes active on this device (after scanning its QR code): its settings are loaded */
+function activateKid(id){
+  const k = store.kids[id]; if(!k) return false;
+  store.activeKid = id;
+  Object.assign(store.config, kidDefaults(), k.settings || {}, {kennung:id});
+  saveStore(); return true;
+}
+function kidUrl(k){ const base = location.href.split("#")[0].split("?")[0].replace(/index\.html$/, ""); return base + "#k=" + k.key; }
+/* QR code opened: #k=<access key>; the key is removed from the address right away */
+(function(){
+  const m = location.hash.match(/k=([a-z0-9]+)/i); if(!m) return;
+  try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+  const kid = Object.values(store.kids).find(k=>k.key === m[1].toLowerCase());
+  if(kid) activateKid(kid.id);
+  else setTimeout(()=>openOverlay(`<h2 style="font-size:22px;margin:0 0 8px">Dieser QR-Code ist hier nicht bekannt</h2><p style="margin:0 0 14px">Vielleicht ist er nicht mehr gültig, oder dieses iPad kennt deine Klasse noch nicht. Bitte frag deine Lehrkraft.</p><div class="row"><button class="btn" type="button" onclick="closeOverlay()">Okay</button></div>`), 300);
+})();
+if(store.activeKid && store.kids[store.activeKid]) Object.assign(store.config, kidDefaults(), store.kids[store.activeKid].settings || {}, {kennung:store.activeKid});
 function allTexts(){ return TEXTS.concat(store.custom||[]); }
 function profile(){
   const k = store.config.kennung || "ohne-Kennung";
@@ -490,7 +547,7 @@ function speak(text, opts={}){
     if(!canSpeak()){ res(false); return; }
     try{
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = "de-DE"; if(deVoice) u.voice = deVoice; u.rate = (opts.rate || 0.95) * (store.config.voiceRate || 1); u.pitch = opts.pitch || 1.05;
+      u.lang = "de-DE"; if(deVoice) u.voice = deVoice; u.volume = 0.8;   // device voice: matched to the calibrated clips u.rate = (opts.rate || 0.95) * (store.config.voiceRate || 1); u.pitch = opts.pitch || 1.05;
       if(opts.onboundary) u.onboundary = opts.onboundary;
       u.onend = ()=>res(true); u.onerror = ()=>res(false);
       speechSynthesis.speak(u);
@@ -506,7 +563,7 @@ function playClip(fig, k){
   return new Promise(res=>{
     let done = false; const fin = v=>{ if(done) return; done = true; clip.onended = clip.onerror = null; res(v); };
     clip.onended = ()=>fin(true); clip.onerror = ()=>fin(false);
-    clip.src = `audio/figuren/${fig}/${k}.mp3`; clip.playbackRate = fig==="unicorn" ? 1.15 : 1;
+    clip.src = `audio/figuren/${fig}/${k}.mp3`; clip.playbackRate = fig==="unicorn" ? 1.15 : 1; clip.volume = 1;
     const pr = clip.play(); if(pr && pr.catch) pr.catch(()=>fin(false));
   });
 }
@@ -515,13 +572,16 @@ function figSay(keys, fig, force){
   return new Promise(res=>{
     if(!store.config.voice && !force){ res(); return; }
     fig = fig || curFig(); stopSpeak(); const my = clipTok;
-    (async ()=>{ for(const k of keys){ if(my!==clipTok) break; const ok = await playClip(fig, k); if(my!==clipTok) break; if(!ok){ const t = lineText(k, fig); if(t) await speak(t); } } res(); })();
+    (async ()=>{ for(let n=0;n<keys.length;n++){ const k = keys[n]; if(my!==clipTok) break; preloadClip(fig, keys[n+1]); const ok = await playClip(fig, k); if(my!==clipTok) break; if(!ok){ const t = lineText(k, fig); if(t) await speak(t); } } res(); })();
   });
 }
+/* load the next sentence while the current one is playing, so there is no gap between sentences */
+const preloaded = {};
+function preloadClip(fig, k){ if(!k) return; const src = `audio/figuren/${fig}/${k}.mp3`; if(preloaded[src]) return; const a = new Audio(); a.preload = "auto"; a.src = src; preloaded[src] = a; }
 function figSpeak(keys, fig, force){
   if(!store.config.voice && !force) return;
   fig = fig || curFig(); stopSpeak(); const my = clipTok;
-  (async ()=>{ for(const k of keys){ if(my!==clipTok) return; const ok = await playClip(fig, k); if(my!==clipTok) return; if(!ok){ const t = lineText(k, fig); if(t) await speak(t); } } })();
+  (async ()=>{ for(let n=0;n<keys.length;n++){ const k = keys[n]; if(my!==clipTok) return; preloadClip(fig, keys[n+1]); const ok = await playClip(fig, k); if(my!==clipTok) return; if(!ok){ const t = lineText(k, fig); if(t) await speak(t); } } })();
 }
 /* iPad/Safari: unlock the audio element on the first touch so later clips may play */
 (function(){ const unlock = ()=>{ try{ clip.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="; const pr = clip.play(); if(pr && pr.catch) pr.catch(()=>{}); }catch(e){} document.removeEventListener("pointerdown", unlock, true); }; document.addEventListener("pointerdown", unlock, true); })();
@@ -531,8 +591,25 @@ const $ = s=>document.querySelector(s);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sleep = ms=>new Promise(r=>setTimeout(r,ms));
 function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
-function show(id){ document.querySelectorAll(".screen").forEach(s=>s.hidden = s.id !== "s-"+id); window.scrollTo(0,0); if(id==="teacher") renderTeacher(); if(id==="home") renderHome(); }
+function navVisible(id){ const session = ["pick","intro","read","end"].includes(id); $("#btnBack").hidden = !session || id==="end"; $("#btnHome").hidden = !session; }
+function goHome(){ stopAll(); closePanel(); closeOverlay(); hideHelp(); micClose(); stopTimer(); if(track){ track.destroy(); track = null; } S = null; show("home"); }
+function goBack(){
+  stopAll(); closeOverlay(); hideHelp();
+  const cur = [...document.querySelectorAll(".screen")].find(s=>!s.hidden)?.id;
+  if(cur==="s-pick"){ goHome(); return; }
+  if(cur==="s-intro"){ micClose(); S = null; renderPick(); show("pick"); return; }
+  if(cur==="s-read" && S){
+    if(!$("#fbPanel").hidden){ closePanel(); startStep(); return; }          // from feedback/example back to the part just read
+    if(S.cur && S.cur.kind==="check"){ S.step = S.steps.length - 1; startStep(); return; }   // from the check back to practice with the figure
+    if(S.step > 0){ S.step--; startStep(); return; }
+    stopTimer(); closePanel(); renderIntro(); show("intro"); return;
+  }
+  goHome();
+}
+function show(id){ navVisible(id); document.querySelectorAll(".screen").forEach(s=>s.hidden = s.id !== "s-"+id); window.scrollTo(0,0); if(id==="teacher") renderTeacher(); if(id==="home") renderHome(); }
 document.addEventListener("click", e=>{ const g = e.target.closest("[data-go]"); if(g){ abortRun(); stopSpeak(); show(g.dataset.go); } });
+$("#btnBack").addEventListener("click", goBack);
+$("#btnHome").addEventListener("click", goHome);
 const ICON = (p,fill)=>`<svg viewBox="0 0 24 24" fill="${fill?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 function cleanSentence(words){ return words.map(w=>w.text).join(" "); }
 
@@ -622,12 +699,13 @@ class Track{
   }
   mark(i){
     this.stage.querySelectorAll(".wt.cur").forEach(e=>e.classList.remove("cur"));
-    for(let k=0;k<=i;k++){ const t=this.el(k)?.querySelector(".wt"); if(t && k<i) t.classList.add("read"); }
     const t = this.el(i)?.querySelector(".wt"); if(t){ t.classList.add("cur"); }
   }
+  heard(upTo){ for(let k=0;k<=upTo;k++){ const t = this.el(k)?.querySelector(".wt"); if(t) t.classList.add("heard"); } }
   async sit(ms){ if(!this.fig) { await sleep(ms); return; } this.fig.classList.remove("moving"); this.fig.classList.add("sit"); await sleep(ms); if(this.fig) this.fig.classList.remove("sit"); }
   setMoving(on){ if(this.fig) this.fig.classList.toggle("moving", !!on); }
   ensureVisible(i){
+    if(Date.now() < userScrollUntil) return;           // the child is scrolling by hand: do not pull the page back
     const w = this.el(i); if(!w) return;
     const r = w.getBoundingClientRect();
     const panel = document.getElementById("fbPanel"); const bottom = innerHeight - (panel && !panel.hidden ? panel.offsetHeight + 30 : 120);
@@ -679,6 +757,12 @@ function renderWords(stage, paras, opts={}){
   return flat;
 }
 
+/* manual scrolling always wins over automatic scrolling for a few seconds */
+let userScrollUntil = 0;
+["wheel","touchmove"].forEach(ev=>window.addEventListener(ev, ()=>{ userScrollUntil = Date.now() + 4000; }, {passive:true}));
+window.addEventListener("keydown", e=>{ if(["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," "].includes(e.key) && e.target===document.body) userScrollUntil = Date.now() + 4000; });
+function scrollToTextStart(){ userScrollUntil = 0; const paper = $("#paper"); const top = paper.getBoundingClientRect().top + window.scrollY - 70; window.scrollTo({top: Math.max(0, top), behavior:"smooth"}); }
+
 /* ---------- session state ---------- */
 let S = null;          // current session
 let runToken = 0;      // cancels running animations
@@ -711,16 +795,20 @@ function buildSession(text){
 
 /* ---------- HOME ---------- */
 function renderHome(){
+  const kid = store.activeKid && store.kids[store.activeKid];
+  $(".home-hero h1").textContent = kid ? `Hallo ${kid.name}!` : "Lies mit mir!";
+  $(".today").hidden = !!kid;                                  // children do not see settings or performance data
+  $("#kidHint").hidden = !!kid || !store.classes.length;
   $("#parade").innerHTML = FIG_ORDER.map(k=>mini(k)).join("");
   $("#parade").setAttribute("role","img"); $("#parade").setAttribute("aria-label", FIG_ORDER.map(k=>FIGS[k].kind+" "+FIGS[k].name).join(", "));
   const c = store.config, t = pickText();
   const comps = activeComps();
   $("#todayList").innerHTML = `
-    <dt>Kennung</dt><dd>${esc(c.kennung)}</dd>
+    <dt>Name</dt><dd>${esc(kidName(c.kennung))}</dd>
     <dt>Förderart</dt><dd>${c.variant==="A" ? "A · Kompetenzstufe "+(stageIndex()+1) : "B · nur Kompetenzstufe "+(bundleKey()==="b1"?1:2)} · Niveaustufe ${c.level}${c.tempoStar ? " · ★ Lesetempo" : ""}</dd>
     <dt>Text</dt><dd>${esc(t ? t.title : "–")}</dd>
     <dt>Heute aktiv</dt><dd><span class="comp-pills">${ORDER.map(k=>`<span class="pill ${comps.includes(k)?"on":""}">${COMP[k].t.split(" /")[0]}</span>`).join("")}</span></dd>
-    <dt>Figur</dt><dd>${c.mode==="mic" ? "folgt der Stimme (Mikrofon) und wertet aus" : "gibt das Tempo vor ("+c.tempo+" W/min)"}</dd>`;
+    <dt>Figur</dt><dd>Modelltempo ${c.tempo} Wörter/min. · hört zu und wertet aus</dd>`;
 }
 $("#btnStart").addEventListener("click", ()=>{ stopSpeak(); renderPick(); show("pick"); });
 
@@ -743,57 +831,89 @@ $("#btnPickGo").addEventListener("click", ()=>{
   const p = profile(); const first = !p.figure || p.figure !== pickSel || !p.sessions;
   p.figure = pickSel; saveStore();
   S = buildSession(pickText()); S.figure = pickSel; S.firstTime = first;
-  renderIntro(); show("intro"); figSpeak(S.introKeys);
-  if(store.config.mode==="mic") loadASR();
+  S.kidName = store.activeKid && store.kids[store.activeKid] ? store.kids[store.activeKid].name : "";
+  renderIntro(); show("intro"); playIntro();
+  loadASR();
 });
 
 /* ---------- INTRO ---------- */
 function moveCards(comps, figKey){
   const F = FIGS[figKey]; const out = [];
-  if(comps.includes("phr")) out.push({k:"phr", t:"Wenn ich "+F.w.walk+" …", s:"… und die Wörter dieselbe Farbe haben, gehören sie zusammen. Lies sie in einem Rutsch."});
-  if(comps.includes("pau")) out.push({k:"pau", t:"Wenn ich "+F.w.pause+" …", s:"… machst du eine kleine Pause."});
-  if(comps.includes("emph")) out.push({k:"emph", t:"Wenn ich "+F.w.emph+" …", s:"… und das Wort leuchtet, sagst du es etwas stärker."});
-  if(comps.includes("into")) { out.push({k:"up", t:"Wenn ich "+F.w.up+" …", s:"… geht deine Stimme nach oben."}); out.push({k:"down", t:"Wenn ich "+F.w.down+" …", s:"… geht deine Stimme nach unten."}); }
-  if(comps.includes("tempo")) out.push({k:"tempo", t:"Mein Tempo …", s:"… zeigt dir, wie schnell du lesen kannst. Schwere Stellen langsamer, leichte flüssiger."});
+  if(comps.includes("phr")) out.push({k:"walk", c:"phr", t:"Wenn ich "+F.w.walk+" …", s:"… und die Wörter dieselbe Farbe haben, gehören sie zusammen. Lies sie in einem Rutsch."});
+  if(comps.includes("pau")) out.push({k:"pause", c:"pau", t:"Wenn ich "+F.w.pause+" …", s:"… machst du eine kleine Pause."});
+  if(comps.includes("emph")) out.push({k:"emph", c:"emph", t:"Wenn ich "+F.w.emph+" …", s:"… und das Wort leuchtet, sagst du es etwas stärker."});
+  if(comps.includes("into")) { out.push({k:"up", c:"into", t:"Wenn ich "+F.w.up+" …", s:"… geht deine Stimme nach oben."}); out.push({k:"down", c:"into", t:"Wenn ich "+F.w.down+" …", s:"… geht deine Stimme nach unten."}); }
+  if(comps.includes("tempo")) out.push({k:"tempo", c:"tempo", t:"Mein Tempo …", s:"… zeigt dir, wie schnell du lesen kannst. Lies ungefähr so schnell wie ich."});
   return out;
 }
 function renderIntro(){
-  const F = FIGS[S.figure]; const comps = S.comps;
+  const comps = S.focus.concat(S.comps.includes("tempo") ? ["tempo"] : []);
   $("#introImg").innerHTML = FIG_SVG[S.figure];
   const L = FIG_LINES(S.figure);
-  const helloK = S.firstTime ? "hello_first" : "hello_again", todayK = "today_" + comps.join("-");
+  const helloK = S.firstTime ? "hello_first" : "hello_again", todayK = "today_" + S.comps.join("-");
   S.introKeys = [helloK, todayK, "outro"];
-  const hello = L[helloK], today = (L[todayK] || "") + " " + L.outro;
+  const hello = (S.kidName ? `Hallo ${S.kidName}! ` : "") + L[helloK].replace(/^Hallo! /, S.kidName ? "" : "Hallo! "), today = (L[todayK] || "") + " " + L.outro;
   S.introText = hello+" "+today;
   $("#introBubble").innerHTML = `<p>${esc(hello)}</p><p>${esc(today)}</p>`;
-  $("#introMoves").innerHTML = moveCards(comps, S.figure).map(m=>`<div class="move" data-k="${m.k}"><span class="dot">${ICON(COMP[m.k]?.ic || (m.k==="up"?'<path d="M12 19V5M6 11l6-6 6 6"/>':'<path d="M12 5v14M6 13l6 6 6-6"/>'))}</span><div><b>${esc(m.t)}</b><small>${esc(m.s)}</small></div></div>`).join("");
-  const r = parsePara(DEMO, 0);
-  const flat = renderWords($("#demoStage"), [{words:r.words, marked:true}], {phr:comps.includes("phr"), marks:store.config.marks});
+  S.introCards = moveCards(comps, S.figure);
+  $("#introMoves").innerHTML = S.introCards.map(m=>`<div class="move" data-k="${m.k}"><span class="dot">${ICON(COMP[m.c]?.ic || '')}</span><div><b>${esc(m.t)}</b><small>${esc(m.s)}</small></div></div>`).join("");
+  const stage1 = S.focus.includes("phr");
+  const r = parsePara(stage1 ? DEMO1 : DEMO2, 0);
+  const flat = renderWords($("#demoStage"), [{words:r.words, marked:true}], {phr:stage1, marks:store.config.marks});
   S.demoWords = flat;
-  track?.destroy(); track = new Track($("#demoStage"), flat, S.figure, comps);
+  track?.destroy(); track = new Track($("#demoStage"), flat, S.figure, S.focus); track.place(0, 0);
 }
+/* one movement, shown continuously until the explanation has been spoken */
+async function loopMove(m, my, untilDone){
+  const W = S.demoWords; let done = false; untilDone.then(()=>{ done = true; });
+  const t0 = Date.now(), minMs = 2500;
+  const still = ()=> my===runToken && !(done && Date.now()-t0 > minMs);
+  track?.destroy(); track = new Track($("#demoStage"), W, S.figure, [m.c==="tempo" ? "phr" : m.c]);
+  const find = f=>{ const i = W.findIndex(f); return i < 0 ? 0 : i; };
+  if(m.k==="walk" || m.k==="tempo"){
+    const units = {}; W.forEach((w,i)=>{ (units[w.unit] = units[w.unit] || []).push(i); });
+    const u = m.k==="walk" ? (Object.values(units).find(x=>x.length>=3) || Object.values(units)[0]) : W.map((_,i)=>i);
+    while(still()){
+      for(const i of u){ if(!still()) break; track.setMoving(true); track.place(i, m.k==="tempo" ? wordMs(W[i], store.config.tempo, true)*0.6 : 420); await sleep(m.k==="tempo" ? wordMs(W[i], store.config.tempo, true) : 460); }
+      track.setMoving(false); if(still()) await sleep(350);
+      if(still()){ track.place(u[0], 0); await sleep(150); }
+    }
+  } else if(m.k==="pause"){
+    const i = find(w=>w.pause>=0.5); track.place(Math.max(0,i-2), 0); await sleep(150);
+    for(let k=Math.max(0,i-2);k<=i && still();k++){ track.setMoving(true); track.place(k, 420); await sleep(460); }
+    track.setMoving(false); if(track.fig) track.fig.classList.add("sit");
+    while(still()) await sleep(150);                       // hold the pause as long as the sentence is spoken
+    if(track && track.fig) track.fig.classList.remove("sit");
+  } else {
+    const i = m.k==="emph" ? find(w=>w.em) : find(w=>w.tone===m.k || (m.k==="down" && w.tone==="updown"));
+    track.place(i, 0); track.ensureVisible(i); await sleep(200);
+    while(still()){
+      if(m.k==="emph") track.events(i, {tone:false}); else track.tone(m.k);
+      await sleep(1250);
+    }
+  }
+  if(track) track.setMoving(false);
+}
+/* introduction: the figure demonstrates its movements one after another and explains each while doing it */
 async function playDemo(){
-  stopSpeak(); const my = ++runToken; const comps = S.comps;
-  track?.destroy(); track = new Track($("#demoStage"), S.demoWords, S.figure, comps);
+  stopSpeak(); const my = ++runToken;
   const cards = [...document.querySelectorAll("#introMoves .move")];
   const lit = k=>cards.forEach(c=>c.classList.toggle("on", c.dataset.k===k));
-  await sleep(300);
-  for(let i=0;i<S.demoWords.length;i++){
+  for(const m of S.introCards){
     if(my!==runToken) return;
-    const w = S.demoWords[i];
-    const d = i===0?0:900;
-    track.setMoving(true); track.place(i, d);
-    if(comps.includes("phr")) lit("phr");
-    await sleep(d*0.75);
+    lit(m.k);
+    const speech = figSay(["intro_"+m.k]);
+    await loopMove(m, my, speech);
+    await speech;
     if(my!==runToken) return;
-    const ev = track.events(i);
-    if(ev.includes("emph")) lit("emph");
-    if(ev.includes("up")||ev.includes("updown")) lit("up");
-    if(ev.includes("down")) lit("down");
-    await sleep(d*0.25 + (ev.length? 700:0));
-    if(w.pause && comps.includes("pau")){ lit("pau"); await track.sit(900); }
+    await sleep(250);
   }
-  track.setMoving(false); lit(null);
+  lit(null);
+}
+async function playIntro(){
+  stopSpeak(); const my = ++runToken;
+  await figSay(S.introKeys); if(my!==runToken) return;
+  playDemo();
 }
 $("#btnDemo").addEventListener("click", playDemo);
 $("#btnIntroSpeak").addEventListener("click", ()=>{ runToken++; if(track){ track.setMoving(false); } figSpeak(S.introKeys, S.figure, true); });
@@ -825,31 +945,46 @@ function startStep(){
   const paras = st.paras.map((pi, k)=>({words:S.paras[pi].words, marked:S.paras[pi].marked, tag: st.kind==="pair" ? (k===0 ? "Noch einmal" : "Neuer Teil") : ""}));
   const visual = !isCheck;
   S.flat = renderWords($("#readStage"), paras, {phr: visual && S.comps.includes("phr"), marks: visual && store.config.marks});
+  S.figureDone = 0;
   S.flatRef = st.paras.flatMap(pi=>S.paras[pi].words.map((w,wi)=>[pi,wi]));
   const tasks = {first:"Lies diesen Teil.", pair:"Lies den ersten Teil noch einmal und dann den neuen Teil.", check:"Jetzt zeigst du, was du kannst!"};
   $("#taskTxt").textContent = tasks[st.kind];
-  track = new Track($("#readStage"), S.flat, S.figure, S.comps, {visual});
+  newReadTrack();
   setGo("start");
   $("#btnDone").hidden = true; $("#btnHold").hidden = true; closePanel();
   $("#btnShowMe").hidden = isCheck;
-  const micOn = store.config.mode==="mic" && !S.micFailed;
+  const micOn = !S.micFailed;
   $("#modeHint").textContent = isCheck
     ? "Ich schaue nur zu und bin ganz leise. Lies so, wie du es geübt hast. Tippe auf „Start“, wenn du bereit bist."
-    : micOn ? "Tippe auf „Start“ und lies laut vor. Ich höre zu und laufe mit dir mit." : "Tippe auf „Start“. Lies mit mir mit – ich zeige dir das Tempo.";
+    : "Tippe auf „Start“ und lies laut vor. Ich lese im Takt vor – lies ungefähr so schnell wie ich. Ich höre dir dabei zu.";
   updateAsrBadge();
-  $("#modeBadge").textContent = micOn ? "Mikrofon an: Die Figur folgt den Wörtern, die du liest, danach wird ausgewertet." : (S.micFailed ? "Mikrofon nicht freigegeben – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet." : "Ohne Mikrofon: Die Figur gibt nur das Tempo vor, es wird nichts ausgewertet. (Lehrkraft → „Folgt der Stimme“)");
+  $("#modeBadge").textContent = micOn ? "Ich höre zu: Gelesene Wörter werden grün unterstrichen, danach wird ausgewertet." : "Mikrofon oder Worterkennung nicht verfügbar – die Figur gibt nur das Tempo vor, es wird nichts ausgewertet.";
   $("#modeBadge").className = "modebadge " + (micOn ? "on" : "off");
   if(isCheck){ figSpeak(["check"]); }
   else if(store.config.preListen){ const newPart = st.paras[st.paras.length-1]; setTimeout(()=>{ if(S && S.cur===st && $("#btnGo").dataset.state==="start") listenParts([newPart], true); }, 500); }
   else if(S.step>0 && st.kind==="pair"){ /* spoken in feedback */ }
+  userScrollUntil = 0; scrollToTextStart();
   S.readStart = 0;
 }
+/* the Start button stays visible during the whole exercise; while reading it restarts the part */
 function setGo(state){
   const b = $("#btnGo"); b.dataset.state = state;
-  b.querySelector("span").textContent = state==="start" ? "Start" : state==="again" ? "Nochmal" : "Start";
-  b.hidden = state==="hidden";
+  b.querySelector("span").textContent = state==="running" ? "Neu starten" : "Start";
+  b.hidden = false;
 }
-$("#btnGo").addEventListener("click", ()=>{ stopAll(); if(track){ track.destroy(); track = new Track($("#readStage"), S.flat, S.figure, S.comps, {visual: S.cur.kind!=="check"}); } beginReading(); });
+$("#btnGo").addEventListener("click", ()=>{
+  stopAll(); closePanel(); closeOverlay(true); hideHelp();
+  if(S.follow){ S.follow = null; }
+  newReadTrack(); beginReading();
+});
+/* in the check the figure stays visible but quiet; otherwise it shows the active competences */
+function newReadTrack(){
+  track?.destroy();
+  const isCheck = S.cur && S.cur.kind==="check";
+  track = new Track($("#readStage"), S.flat, S.figure, isCheck ? [] : S.comps, {visual:true});
+  S.flat.forEach((_,i)=>{ const t = track.el(i)?.querySelector(".wt"); if(t) t.classList.remove("heard","cur","read"); });
+  track.place(0, 0);
+}
 $("#btnDone").addEventListener("click", ()=>finishReading());
 $("#btnHold").addEventListener("click", ()=>{
   if(!S) return; S.hold = !S.hold; $("#btnHold").textContent = S.hold ? "Weiter" : "Kurz anhalten";
@@ -859,10 +994,11 @@ $("#btnHold").addEventListener("click", ()=>{
 async function beginReading(){
   const my = ++runToken;
   const isCheck = S.cur.kind==="check";
-  setGo("hidden"); S.hold = false; $("#btnHold").textContent = "Kurz anhalten";
+  setGo("running"); S.hold = false; $("#btnHold").textContent = "Kurz anhalten";
+  scrollToTextStart();
   S.log.attempts++; S.stallWords = [];
   let F = null;
-  if(store.config.mode==="mic" && !S.micFailed){
+  if(!S.micFailed){
     const cd0 = document.createElement("div"); cd0.className = "countdown waitbox";
     cd0.innerHTML = `<div><p id="waitText" data-kind="mic">Bitte das Mikrofon erlauben …</p><button class="btn ghost" id="btnSkipAsr" type="button" hidden>Ohne Worterkennung lesen</button></div>`;
     $("#paper").appendChild(cd0);
@@ -885,12 +1021,12 @@ async function beginReading(){
   cd.remove();
   S.readStart = Date.now();
   $("#btnDone").hidden = false;
-  if(F){ startFollow(my, F); return; }
-  if(isCheck){ return; }            // during the check nothing moves; child taps "Fertig gelesen"
+  if(F) startFollow(my, F);                       // marks what the child really reads, ends the attempt, feeds the analysis
+  if(isCheck){ return; }                          // during the check the figure stays visible but does not move
   $("#btnHold").hidden = false;
-  await runTempo(my);
+  await runTempo(my, !!F);                        // the figure reads ahead in the model tempo
 }
-async function runTempo(my){
+async function runTempo(my, listening){
   const comps = S.comps; const wpm = store.config.tempo; const tempoOn = comps.includes("tempo");
   const W = S.flat;
   track.place(0,0);
@@ -908,7 +1044,8 @@ async function runTempo(my){
     if(w.pause && comps.includes("pau")){ await track.sit(w.pause*1000); }
     else if(w.end && !comps.includes("pau")){ await sleep(80); }
   }
-  track.setMoving(false); track.mark(W.length);
+  track.setMoving(false);
+  if(listening){ S.figureDone = Date.now(); return; }     // the child may still be reading: the end comes from what is heard
   await sleep(900);
   if(my!==runToken) return;
   finishReading();
@@ -1021,26 +1158,26 @@ class WordFollower{
   }
   finish(){ return new Promise(res=>{ let done = false; const fin = ()=>{ if(done) return; done = true; try{ this.rec.remove(); }catch(e){} res(this.times); }; this.cb.final = fin; try{ this.rec.retrieveFinalResult(); }catch(e){ fin(); } setTimeout(fin, 1500); }); }
 }
+/* listening runs alongside the figure: recognised words are marked, the attempt ends when the child is done */
 function startFollow(my, F){
-  const W = S.flat, vis = !!(track && track.visual);
-  S.dIdx = -1; S.lastProgress = Date.now();
+  const W = S.flat;
+  S.dIdx = -1; S.lastProgress = Date.now(); S.figureDone = 0;
   F.cb.progress = pos=>{
     if(my!==runToken) return;
     S.dIdx = pos; S.lastProgress = Date.now(); hideHelp();
-    if(vis){
-      const w = W[pos];
-      track.mark(Math.min(pos+1, W.length-1));
-      if(w.pause && S.comps.includes("pau") && pos < W.length-1){ track.place(pos, 140); track.setMoving(false); track.fig && track.fig.classList.add("sit"); }
-      else {
-        const ahead = Math.min(pos+1, W.length-1);        // the figure stays about one word (a syllable or two) ahead
-        track.fig && track.fig.classList.remove("sit"); track.setMoving(true); track.place(ahead, 160); track.ensureVisible(ahead);
-        track.cue(ahead, 0, 0, 60);
-        clearTimeout(F.stopT); F.stopT = setTimeout(()=>{ if(my===runToken && track) track.setMoving(false); }, 900);
-      }
-    }
+    if(track) track.heard(pos);
     if(pos >= W.length-1){ clearTimeout(F.endT); F.endT = setTimeout(()=>{ if(my===runToken) finishReading(); }, 1300); }
   };
-  if(vis){ track.place(0, 0); track.mark(0); }
+  // when the figure has finished: wait until the child has been quiet for a few seconds
+  (async ()=>{
+    while(my===runToken){
+      await sleep(500);
+      if(my!==runToken || !S) return;
+      const quiet = Date.now() - S.lastProgress;
+      if(S.figureDone && Date.now() - S.figureDone > 2500 && quiet > 3500){ finishReading(); return; }
+      if(S.cur.kind==="check" && S.dIdx < 0 && quiet > 25000){ finishReading(); return; }
+    }
+  })();
   stallLoop(my);
 }
 async function stallLoop(my){
@@ -1106,6 +1243,7 @@ function finishReading(){
   const F = S.follow; S.follow = null;
   const samples = Mic.on ? micStop() : null; hideMicChip();
   const isCheck = S.cur.kind==="check";
+  setGo("start");
   if(samples && samples.length > Mic.sr*1.5 && F){
     if(!isCheck) openOverlay(`<div class="talk">${mini(S.figure)}<div class="bubble"><p>${esc(lineText("listen_wait"))}</p></div></div>`);
     F.finish().then(times=>{
@@ -1298,7 +1436,7 @@ async function showMoveAt(comp, ex, my){
 async function playFeedback(fb){
   stopAll(); const my = runToken;
   await figSay(fb.keys.slice(0,2)); if(my!==runToken) return;
-  if(fb.sent){ await exampleSentence(fb.sent[0], fb.sent[1], S.focus, my); if(my!==runToken) return; }
+  if(fb.sent){ await exampleSentence(fb.sent[0], fb.sent[1], [fb.comp], my); if(my!==runToken) return; }
   if(fb.whyK){ const mv = showMoveAt(fb.comp, fb.ex, my); await figSay([fb.whyK]); await mv; if(my!==runToken) return; }
   await figSay([fb.keys[2]]);
 }
@@ -1325,14 +1463,13 @@ function showFeedback(R){
   const A = R ? analysisFeedback(R) : null;
   let comp, ex, hintK, praiseK, spot;
   if(A){ ({comp, ex} = A); hintK = A.hint; praiseK = A.praise; spot = A.spot; if(A.issue) S.log.hints[comp] = (S.log.hints[comp]||0) + 1; }
-  else { comp = chooseFocus(); ex = pickExample(comp); hintK = hintKey(comp, ex); praiseK = praiseKey(); spot = exampleLine(comp, ex); S.log.hints[comp] = (S.log.hints[comp]||0) + 1; }
+  else { comp = chooseFocus(); ex = null; hintK = "hint_none"; praiseK = praiseKey(); spot = ""; }   // without an analysis there is no example
   const last = S.step >= S.steps.length - 1;
   const timeUp = (Date.now() - S.t0) > 20*60000;
   const keys = [praiseK, hintK, (last || timeUp) ? "next_alone" : "next_again"];
   const L = FIG_LINES(S.figure);
   let sent = null, hi = [-1,-1];
   if(ex){ sent = sentRange(ex.i); hi = ex.unitIdx ? [ex.unitIdx[0], ex.unitIdx[ex.unitIdx.length-1]] : [ex.i, ex.i]; }
-  else { const st = stageSentence(); sent = [st.a, st.b]; }
   const fb = {comp, ex, keys, spot: ex ? spot : "Zum Beispiel:", sent, hi, whyK: ex ? whyKey(comp, ex) : null,
               msg: `${L[keys[0]]} ${L[keys[1]]}`, next: L[keys[2]], timeUp};
   S.fb = fb;
@@ -1577,7 +1714,7 @@ function buildReport(early){
   if(!rec.length) rec.push("Mit dem aktuellen Kompetenzschritt weiterüben.");
   return [
 `LESEBEGLEITER · Sitzungsbericht`,
-`Kennung: ${c.kennung}   Datum: ${new Date().toLocaleDateString("de-DE")}   Dauer: ca. ${mins} Min.`,
+`Name: ${kidName(c.kennung)}   Datum: ${new Date().toLocaleDateString("de-DE")}   Dauer: ca. ${mins} Min.`,
 `Förderart: ${c.variant==="A" ? "Variante A, Kompetenzstufe "+(stageIndex()+1) : "Variante B, Kompetenzstufe "+(bundleKey()==="b1"?1:2)} · Niveaustufe ${c.level}${c.tempoStar ? " · Sternchenaufgabe Lesetempo" : ""}`,
 `Aktive Teilkompetenzen: ${S.comps.map(k=>COMP[k].t).join(", ")}`,
 `Figur: ${FIGS[S.figure].name} (${FIGS[S.figure].kind})   Modus: ${c.mode==="mic" && !S.micFailed ? "Figur folgt der Stimme (Mikrofon), automatische Auswertung" : "Figur gibt Tempo vor ("+c.tempo+" W/min)"}${S.micFailed ? " – Mikrofon nicht freigegeben" : ""}`,
@@ -1626,19 +1763,25 @@ function askPin(then){
   };
 }
 $("#btnTeacher").addEventListener("click", ()=>askPin(()=>{ if(S && !$("#s-read").hidden){ S.hold = true; } abortRun(); micClose(); stopSpeak(); stopTimer(); S = null; show("teacher"); }));
+/* which profile the form edits: a child of a class, or the device's default profile */
+let editKid = null;
+function selKid(){ return editKid && store.kids[editKid] ? editKid : (store.activeKid && store.kids[store.activeKid] ? store.activeKid : null); }
+function selSettings(){ const id = selKid(); return id ? Object.assign(kidDefaults(), store.kids[id].settings || {}) : store.config; }
+function selProfileKey(){ return selKid() || store.config.kennung || "ohne-Kennung"; }
+function profileOf(key){ if(!store.profiles[key]) store.profiles[key] = {stage:{}, progress:{}, done:[], figure:null, sessions:0, history:[]}; return store.profiles[key]; }
 function renderTeacher(){
-  const c = store.config;
-  $("#fKennung").value = c.kennung;
-  $("#fVar"+c.variant).checked = true;
-  $("#fLvl"+c.level).checked = true;
-  $("#fSingle").value = bundleKey(); $("#fTempoStar").checked = !!c.tempoStar; $("#fPreListen").checked = !!c.preListen; $("#fPin").value = "";
-  document.querySelector(`input[name=fMode][value=${c.mode}]`).checked = true;
-  const tr = document.querySelector(`input[name=fTempo][value="${c.tempo}"]`); if(tr) tr.checked = true;
-  $("#fVoice").checked = !!c.voice; $("#fMarks").checked = !!c.marks;
+  const c = selSettings(), g = store.config, id = selKid();
+  $("#profileHead").textContent = id ? `Schülerprofil: ${store.kids[id].name}` : "Schülerprofil (ohne Klasse)";
+  $("#fKennung").value = id ? store.kids[id].name : g.kennung;
+  $("#fVar"+(c.variant||"A")).checked = true;
+  $("#fLvl"+(c.level||1)).checked = true;
+  $("#fSingle").value = BUNDLES[c.single] ? c.single : "b1"; $("#fTempoStar").checked = !!c.tempoStar; $("#fPreListen").checked = !!c.preListen; $("#fPin").value = "";
+  const tr = document.querySelector(`input[name=fTempo][value="${c.tempo||80}"]`); if(tr) tr.checked = true;
+  $("#fVoice").checked = !!g.voice; $("#fMarks").checked = !!c.marks;
   pickVoice(); renderVoiceSelect();
-  const rr = document.querySelector(`input[name=fRate][value="${c.voiceRate||1}"]`) || document.querySelector('input[name=fRate][value="1"]'); rr.checked = true;
+  const rr = document.querySelector(`input[name=fRate][value="${g.voiceRate||1}"]`) || document.querySelector('input[name=fRate][value="1"]'); rr.checked = true;
   $("#fNotes").value = c.notes || "";
-  syncTeacherForm();
+  syncTeacherForm(); renderClasses();
   renderEval(); renderProfile();
   $("#reportBox").textContent = store.lastReport || "Noch keine Sitzung auf diesem Gerät.";
 }
@@ -1664,42 +1807,163 @@ function syncTeacherForm(){
   const {variant, level} = formVals();
   $("#singleWrap").hidden = variant !== "B"; $("#stageWrap").hidden = variant !== "A";
   $("#lvlHelp").textContent = "Die Niveaustufe bestimmt Schwierigkeit und Länge der Texte (Stufe 1: bis 3 Teile, Stufe 2: bis 5, Stufe 3: bis 6 pro Sitzung).";
-  $("#fStage").value = String(Math.min(((store.profiles[$("#fKennung").value.trim()] || {}).stage || {}).K || 0, 1));
+  $("#fStage").value = String(Math.min((profileOf(selProfileKey()).stage || {}).K || 0, 1));
   const texts = allTexts().filter(t=>t.level===level);
-  const sel = store.config.text;
+  const sel = selSettings().text;
   $("#fText").innerHTML = `<option value="auto">Automatisch (nächster offener Text)</option>` + texts.map(t=>`<option value="${esc(t.title)}" ${t.title===sel?"selected":""}>${esc(t.title)} · ${t.paras.length} Teile</option>`).join("");
-  $("#textHelp").textContent = `Pro Sitzung: Stufe 1 bis 3 Teile, Stufe 2 bis 5 Teile, Stufe 3 bis 6 Teile; danach ein Teil zur Überprüfung ohne Figur.`;
+  $("#textHelp").textContent = `Pro Sitzung: Stufe 1 bis 3 Teile, Stufe 2 bis 5 Teile, Stufe 3 bis 6 Teile; danach ein Teil zur Überprüfung.`;
 }
-$("#setupForm").addEventListener("change", e=>{ if(["fVar","fLvl"].includes(e.target.name) || e.target.id==="fKennung") syncTeacherForm(); });
+$("#setupForm").addEventListener("change", e=>{ if(["fVar","fLvl"].includes(e.target.name)) syncTeacherForm(); });
 $("#setupForm").addEventListener("submit", e=>{
   e.preventDefault();
-  const c = store.config; const {variant, level} = formVals();
-  c.kennung = $("#fKennung").value.trim() || "ohne-Kennung";
-  c.variant = variant; c.level = level; c.single = $("#fSingle").value; c.tempoStar = $("#fTempoStar").checked; c.preListen = $("#fPreListen").checked;
+  const id = selKid(), g = store.config; const {variant, level} = formVals();
+  const s = {variant, level, single:$("#fSingle").value, tempoStar:$("#fTempoStar").checked, preListen:$("#fPreListen").checked,
+             text:$("#fText").value, tempo:+(document.querySelector("input[name=fTempo]:checked")?.value || 80), marks:$("#fMarks").checked, notes:$("#fNotes").value.trim()};
+  const name = $("#fKennung").value.trim();
+  if(id){ const k = store.kids[id]; if(name) k.name = name; k.settings = s; if(store.activeKid===id) Object.assign(g, s, {kennung:id}); }
+  else { if(name) g.kennung = name; Object.assign(g, s); }
   const np = $("#fPin").value.trim(); if(np){ if(/^[0-9]{4,8}$/.test(np)){ store.pinHash = pinHash(np); toast("Neue PIN gespeichert."); } else { toast("Die PIN muss aus 4 bis 8 Ziffern bestehen."); } }
-  c.text = $("#fText").value; c.mode = document.querySelector("input[name=fMode]:checked").value;
-  c.tempo = +(document.querySelector("input[name=fTempo]:checked")?.value || 80);
-  c.voice = $("#fVoice").checked; c.marks = $("#fMarks").checked; c.notes = $("#fNotes").value.trim();
-  if($("#fVoiceSel").value) c.voiceURI = $("#fVoiceSel").value;
-  c.voiceRate = +(document.querySelector("input[name=fRate]:checked")?.value || 1);
+  g.voice = $("#fVoice").checked;
+  if($("#fVoiceSel").value) g.voiceURI = $("#fVoiceSel").value;
+  g.voiceRate = +(document.querySelector("input[name=fRate]:checked")?.value || 1);
   pickVoice();
-  if(variant==="A") profile().stage.K = +$("#fStage").value;
-  saveStore(); renderProfile();
+  if(variant==="A") profileOf(selProfileKey()).stage.K = +$("#fStage").value;
+  saveStore(); renderTeacher();
   $("#saveState").textContent = "Gespeichert."; setTimeout(()=>$("#saveState").textContent="", 2000);
 });
 function renderProfile(){
-  const p = profile(); const c = store.config;
+  const key = selProfileKey(), p = profileOf(key);
   const done = p.done.length ? p.done.map(esc).join(", ") : "noch keiner";
   const prog = Object.entries(p.progress).filter(([,v])=>v>0).map(([k,v])=>`${esc(k)}: ab Teil ${v+1}`).join("; ") || "–";
-  $("#profileBox").innerHTML = `<p style="margin:0 0 6px"><b>${esc(c.kennung)}</b> · ${p.sessions||0} Sitzung(en) · Figur: ${p.figure ? FIGS[p.figure].name : "–"}</p>
-    <p style="margin:0 0 6px">Aktiv: <span class="comp-pills">${ORDER.map(k=>`<span class="pill ${activeComps().includes(k)?"on":""}">${COMP[k].t.split(" /")[0]}</span>`).join("")}</span></p>
+  const st = Math.min((p.stage||{}).K || 0, 1);
+  $("#profileBox").innerHTML = `<p style="margin:0 0 6px"><b>${esc(kidName(key))}</b> · ${p.sessions||0} Sitzung(en) · Figur: ${p.figure ? FIGS[p.figure].name : "–"} · Kompetenzstufe ${st+1}</p>
     <p class="muted" style="margin:0 0 6px;font-size:15px">Abgeschlossene Texte: ${done}<br>Begonnen: ${prog}</p>
-    <div class="row"><button class="btn ghost small" id="btnReset" type="button">Lernstand dieser Kennung zurücksetzen</button></div>`;
+    <div class="row"><button class="btn ghost small" id="btnReset" type="button">Lernstand zurücksetzen</button></div>`;
   $("#btnReset").onclick = ()=>{
     $("#btnReset").outerHTML = `<span>Wirklich zurücksetzen?</span><button class="btn small" id="btnResetYes" type="button">Ja, zurücksetzen</button>`;
-    $("#btnResetYes").onclick = ()=>{ delete store.profiles[c.kennung]; saveStore(); renderTeacher(); toast("Lernstand zurückgesetzt."); };
+    $("#btnResetYes").onclick = ()=>{ delete store.profiles[key]; saveStore(); renderTeacher(); toast("Lernstand zurückgesetzt."); };
   };
 }
+
+/* ---------- class management ---------- */
+let curClass = null;
+function renderClasses(){
+  if(!curClass || !store.classes.find(c=>c.id===curClass)) curClass = store.classes[0] ? store.classes[0].id : null;
+  $("#clSel").innerHTML = store.classes.length ? store.classes.map(c=>`<option value="${c.id}" ${c.id===curClass?"selected":""}>${esc(c.name)} (${c.kids.length})</option>`).join("") : `<option value="">Noch keine Klasse</option>`;
+  const cl = store.classes.find(c=>c.id===curClass);
+  const list = $("#kidList");
+  if(!cl){ list.innerHTML = `<p class="muted" style="margin:0;font-size:15px">Legen Sie zuerst eine Klasse an.</p>`; return; }
+  if(!cl.kids.length){ list.innerHTML = `<p class="muted" style="margin:0;font-size:15px">Noch keine Kinder in „${esc(cl.name)}“.</p>`; return; }
+  list.innerHTML = cl.kids.map(id=>{ const k = store.kids[id]; if(!k) return ""; const s = Object.assign(kidDefaults(), k.settings||{}); const pr = profileOf(id);
+    return `<div class="kidrow ${selKid()===id?"sel":""}" data-id="${id}"><div><span class="kn">${esc(k.name)}</span>${store.activeKid===id?` <span class="pill on">aktiv auf diesem Gerät</span>`:""}
+      <small>Kompetenzstufe ${Math.min((pr.stage||{}).K||0,1)+1} · Niveaustufe ${s.level} · ${s.tempo} W/min · ${k.key ? "QR-Code vorhanden" : "noch kein QR-Code"}</small></div>
+      <div class="acts"><button class="btn ghost small" data-act="edit" type="button">Profil</button>${k.key?`<button class="btn ghost small" data-act="show" type="button">QR</button><button class="btn ghost small" data-act="pdf" type="button">PDF</button><button class="btn ghost small" data-act="renew" type="button">Neuer QR-Code</button>`:""}<button class="btn ghost small" data-act="here" type="button">Hier starten</button><button class="btn ghost small" data-act="del" type="button">Entfernen</button></div></div>`; }).join("");
+}
+$("#clSel").addEventListener("change", ()=>{ curClass = $("#clSel").value; editKid = null; renderTeacher(); });
+$("#btnClAdd").addEventListener("click", ()=>{
+  const name = $("#clNew").value.trim(); if(!name){ toast("Bitte eine Klassenbezeichnung eingeben."); return; }
+  const c = {id:"c_"+newKey(8), name, kids:[]}; store.classes.push(c); curClass = c.id; $("#clNew").value = ""; saveStore(); renderTeacher(); toast(`„${name}“ angelegt.`);
+});
+function addKid(name){
+  const cl = store.classes.find(c=>c.id===curClass); if(!cl) return null;
+  const id = "k_"+newKey(10); store.kids[id] = {id, name, classId:cl.id, key:null, settings:kidDefaults()}; cl.kids.push(id); profileOf(id); return id;
+}
+$("#btnKidAdd").addEventListener("click", ()=>{
+  const name = $("#kidName").value.trim(); if(!store.classes.find(c=>c.id===curClass)){ toast("Bitte zuerst eine Klasse anlegen."); return; }
+  if(!name){ toast("Bitte einen Namen eingeben."); return; }
+  addKid(name); $("#kidName").value = ""; saveStore(); renderTeacher();
+});
+$("#csvIn").addEventListener("change", async e=>{
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  if(!store.classes.find(c=>c.id===curClass)){ toast("Bitte zuerst eine Klasse anlegen."); return; }
+  const lines = (await f.text()).replace(/^﻿/, "").split(/\r?\n/);
+  let n = 0;
+  lines.forEach((ln, idx)=>{ const cell = (ln.split(/[;,\t]/)[0] || "").replace(/^"|"$/g,"").trim(); if(!cell) return; if(idx===0 && /^(name|vorname|kind|pseudonym|schüler(in)?)$/i.test(cell)) return; addKid(cell.slice(0,40)); n++; });
+  saveStore(); renderTeacher(); toast(`${n} Kinder importiert.`);
+});
+$("#btnQrMake").addEventListener("click", ()=>{
+  const cl = store.classes.find(c=>c.id===curClass); if(!cl) return;
+  let n = 0; cl.kids.forEach(id=>{ const k = store.kids[id]; if(k && !k.key){ k.key = newKey(12); n++; } });
+  saveStore(); renderTeacher(); toast(n ? `${n} QR-Codes erstellt.` : "Alle Kinder haben schon einen QR-Code.");
+});
+$("#btnQrPdf").addEventListener("click", ()=>{
+  const cl = store.classes.find(c=>c.id===curClass); if(!cl) return;
+  const kids = cl.kids.map(id=>store.kids[id]).filter(k=>k && k.key);
+  if(!kids.length){ toast("Bitte zuerst „QR-Codes erstellen“."); return; }
+  qrPdf(kids, `QR-Codes ${cl.name}`);
+});
+$("#kidList").addEventListener("click", e=>{
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  const row = b.closest(".kidrow"), id = row.dataset.id, k = store.kids[id];
+  const act = b.dataset.act;
+  if(act==="edit"){ editKid = id; renderTeacher(); $("#setupForm").scrollIntoView({behavior:"smooth", block:"start"}); }
+  else if(act==="show") showQr(k);
+  else if(act==="pdf") qrPdf([k], `QR-Code ${k.name}`);
+  else if(act==="renew"){ b.outerHTML = `<span style="font-size:14px">Alter Code wird ungültig.</span><button class="btn small" data-act="renewYes" type="button">Neu erstellen</button>`; }
+  else if(act==="renewYes"){ k.key = newKey(12); saveStore(); renderTeacher(); toast(`Neuer QR-Code für ${k.name}. Der alte gilt nicht mehr.`); }
+  else if(act==="here"){ activateKid(id); editKid = id; renderTeacher(); toast(`${k.name} ist jetzt auf diesem Gerät aktiv.`); }
+  else if(act==="del"){ b.outerHTML = `<span style="font-size:14px">Profil und Lernstand löschen?</span><button class="btn small" data-act="delYes" type="button">Ja, entfernen</button>`; }
+  else if(act==="delYes"){
+    store.classes.forEach(c=>{ c.kids = c.kids.filter(x=>x!==id); });
+    delete store.kids[id]; delete store.profiles[id];
+    if(store.activeKid===id){ store.activeKid = null; store.config.kennung = "Lesekind"; }
+    if(editKid===id) editKid = null;
+    saveStore(); renderTeacher(); toast("Profil entfernt.");
+  }
+});
+async function needLibs(){
+  if(!window.qrcode) await loadScript("vendor/qr/qrcode.js");
+  if(!window.jspdf) await loadScript("vendor/pdf/jspdf.umd.min.js");
+}
+function qrMatrix(text){ const q = window.qrcode(0, "M"); q.addData(text); q.make(); return q; }
+async function showQr(k){
+  try{ await needLibs(); }catch(e){ toast("QR-Code-Bibliothek nicht ladbar."); return; }
+  const q = qrMatrix(kidUrl(k));
+  openOverlay(`<div class="qrbox"><h2 style="font-size:22px;margin:0">${esc(k.name)}</h2>${q.createSvgTag({cellSize:6, margin:2, scalable:true})}<p class="muted" style="margin:0;font-size:14px">Mit der Kamera scannen. Der Code enthält nur einen Zugangsschlüssel, keine Namen oder Lerndaten.</p><div class="row"><button class="btn" type="button" onclick="closeOverlay()">Schließen</button></div></div>`);
+}
+/* printable PDF: one large code, or 12 per A4 page, each labelled with the name */
+async function qrPdf(kids, title){
+  try{ await needLibs(); }catch(e){ toast("PDF-Bibliothek nicht ladbar."); return; }
+  const doc = new window.jspdf.jsPDF({unit:"mm", format:"a4"});
+  const drawCode = (k, x, y, size)=>{
+    const q = qrMatrix(kidUrl(k)), n = q.getModuleCount(), cs = size / n;
+    doc.setFillColor(0,0,0);
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(q.isDark(r,c)) doc.rect(x + c*cs, y + r*cs, cs + 0.02, cs + 0.02, "F");
+  };
+  if(kids.length===1){
+    const k = kids[0];
+    doc.setFontSize(26); doc.text(k.name, 105, 40, {align:"center"});
+    drawCode(k, 45, 55, 120);
+    doc.setFontSize(12); doc.text("Lesebegleiter – mit der Kamera scannen", 105, 190, {align:"center"});
+  } else {
+    const cols = 3, rows = 4, cw = 63, ch = 68, x0 = 10.5, y0 = 12, size = 44;
+    kids.forEach((k, i)=>{
+      const pos = i % (cols*rows); if(i && pos===0) doc.addPage();
+      const cx = x0 + (pos % cols)*cw, cy = y0 + Math.floor(pos/cols)*ch;
+      doc.setDrawColor(200,200,200); doc.setLineDashPattern([1,1], 0); doc.rect(cx, cy, cw-3, ch-3);
+      drawCode(k, cx + (cw-3-size)/2, cy + 4, size);
+      doc.setFontSize(13); doc.text(k.name, cx + (cw-3)/2, cy + size + 11, {align:"center", maxWidth:cw-8});
+      doc.setFontSize(8); doc.text("Lesebegleiter", cx + (cw-3)/2, cy + size + 16, {align:"center"});
+    });
+  }
+  doc.save((title || "QR-Codes").replace(/[^\wäöüÄÖÜß -]/g,"") + ".pdf");
+}
+/* transfer to other iPads: classes, profiles, QR assignments and progress as one file */
+$("#btnExport").addEventListener("click", ()=>{
+  const ids = Object.keys(store.kids);
+  const data = {app:"lesebegleiter", version:1, exported:new Date().toISOString(), classes:store.classes, kids:store.kids, profiles:Object.fromEntries(ids.filter(id=>store.profiles[id]).map(id=>[id, store.profiles[id]]))};
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:"application/json"}));
+  a.download = "lesebegleiter-klassen.json"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+});
+$("#impIn").addEventListener("change", async e=>{
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text()); if(d.app!=="lesebegleiter") throw new Error();
+    d.classes.forEach(c=>{ const old = store.classes.find(x=>x.id===c.id); if(old){ old.name = c.name; old.kids = [...new Set(old.kids.concat(c.kids))]; } else store.classes.push(c); });
+    Object.assign(store.kids, d.kids); Object.assign(store.profiles, d.profiles || {});
+    saveStore(); renderTeacher(); toast(`${Object.keys(d.kids).length} Profile übernommen.`);
+  }catch(err){ toast("Diese Datei ist keine Lesebegleiter-Klassendatei."); }
+});
 
 /* check evaluation (teacher checklist, 80 % per competence) */
 function checkItems(words, comps){
@@ -1726,7 +1990,7 @@ function renderEval(){
   const items = {};
   if(ck.auto){ for(const it of ck.auto.items){ if(!ck.comps.includes(it.comp)) continue; (items[it.comp] = items[it.comp] || []).push({label:it.label, on:it.status==="ok", off:it.status==="skip", note:it.status==="unsure" ? "unsicher" : it.status==="skip" ? "Stockung, nicht gewertet" : it.value}); } }
   else { const ci = checkItems(words, ck.comps); for(const k in ci) items[k] = ci[k].map(label=>({label, on:false, off:false, note:""})); }
-  box.innerHTML = `<p style="margin:0 0 10px">${esc(ck.kennung)} · „${esc(ck.title)}“, Teil ${ck.para+1}. Haken Sie an, was das Kind angemessen umgesetzt hat. Freigeschaltet wird, wenn alle Kompetenzen der Stufe zusammen mindestens 80 % erreichen (Lesetempo zählt nicht mit).</p>
+  box.innerHTML = `<p style="margin:0 0 10px">${esc(kidName(ck.kennung))} · „${esc(ck.title)}“, Teil ${ck.para+1}. Haken Sie an, was das Kind angemessen umgesetzt hat. Freigeschaltet wird, wenn alle Kompetenzen der Stufe zusammen mindestens 80 % erreichen (Lesetempo zählt nicht mit).</p>
     ${ck.auto ? `<p class="note" style="margin:0 0 10px;border-left-color:var(--accent);background:var(--accent-soft)">Die Haken hat die automatische Auswertung gesetzt. Bitte prüfen und korrigieren; erst Ihr „Bewertung speichern“ schaltet frei. Gelb: unsicher – bitte selbst entscheiden.</p>` : ""}
     <p class="note" style="margin:0 0 12px">${esc(t.paras[ck.para].replace(/\*\*/g,""))}</p>
     ${ck.comps.map(k=>`<div class="evalgrp" data-k="${k}"><h3>${COMP[k].t}<span class="pct" data-pct="${k}">0 %</span></h3>
@@ -1749,7 +2013,7 @@ function renderEval(){
   $("#btnEvalSave").onclick = ()=>{
     const res = {}; ck.comps.forEach(k=>res[k] = +box.querySelector(`[data-pct="${k}"]`).dataset.v);
     const tot = sumThreshold(box, ck.comps), pass = tot.pct >= 80;
-    const prof = store.profiles[ck.kennung] || profile();
+    const prof = profileOf(ck.kennung);
     let msg;
     if(ck.variant==="A"){
       const cur = Math.min(prof.stage.K || 0, STAGES.length-1);

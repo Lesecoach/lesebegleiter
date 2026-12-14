@@ -65,6 +65,12 @@
     L.explain_2 = `Pass auf: Wenn ich ${F.w.emph}, sagst du das Wort etwas stärker. Wenn ich ${F.w.up}, geht deine Stimme nach oben. Wenn ich ${F.w.down}, geht sie nach unten.`;
     L.explain_tempo = `Und mein Tempo zeigt dir, wie schnell du lesen kannst. Schwere Stellen darfst du langsamer lesen.`;
     L.example_intro = `Hör mal, so klingt der Satz:`;
+    L.intro_walk = `Schau mal: Wenn ich ${F.w.walk}, gehören die Wörter zusammen. Dann liest du sie in einem Rutsch, ohne anzuhalten.`;
+    L.intro_pause = `Und jetzt pass auf: Wenn ich ${F.w.pause}, machst du eine kleine Pause. So merken deine Zuhörer, dass ein Gedanke zu Ende ist.`;
+    L.intro_emph = `Schau mal: Wenn ich ${F.w.emph}, ist das Wort besonders wichtig. Dann sagst du es etwas stärker.`;
+    L.intro_up = `Wenn ich ${F.w.up}, geht deine Stimme nach oben. Das passt oft zu Fragen, auf die man mit Ja oder Nein antwortet.`;
+    L.intro_down = `Und wenn ich ${F.w.down}, geht deine Stimme nach unten. So klingt ein Satz, der zu Ende ist.`;
+    L.intro_tempo = `Ich lese in einem festen Tempo vor. Versuch, ungefähr so schnell zu lesen wie ich.`;
     L.not_heard = `Hm, ich habe die Wörter aus dem Text nicht gehört. Lies den Teil bitte noch einmal laut vor.`;
     L.end_done = `Super gemacht! Du hast heute fleißig vorgelesen und am Ende einen Teil ganz allein geschafft. Ich freue mich schon auf das nächste Mal!`;
     L.end_early = `Danke fürs Lesen! Für heute hören wir auf. Deine Lehrkraft bekommt Bescheid, und beim nächsten Mal machen wir zusammen weiter.`;
