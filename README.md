@@ -85,11 +85,13 @@ Der API-Schlüssel liegt nie im Repository, sondern als Netzwerk-Secret (`xi-api
 
 ## Technische Anforderungen
 
-- **Lautstärke:** Alle Sprachausgaben (Figuren, Hörbeispiele, Erklärungen) sind technisch kalibriert auf
-  einheitlich −16 LUFS (EBU R128, `ffmpeg loudnorm`), Spitzen höchstens −2 dBTP. Die Hörbeispiele sind damit nicht
-  lauter als die Figuren. Figurensätze sind zusätzlich ohne Stille am Anfang und Ende geschnitten, damit zwischen
-  Sätzen keine langen Pausen entstehen. Neue Audios werden beim Erzeugen automatisch kalibriert
-  (`python3 tools/tts.py normalize` für alle vorhandenen). Die Ersatzstimme des Geräts spielt mit reduzierter Lautstärke.
+- **Lautstärke:** Alle Sprachausgaben sind technisch kalibriert (EBU R128, `ffmpeg loudnorm` in zwei Durchgängen):
+  Figurensätze und Erklärungen −16 LUFS, Hörbeispiele −17 LUFS, damit sie nie lauter sind als die Figur. Sehr kurze
+  Sätze (unter 3 s), bei denen die Lautheitsmessung unzuverlässig ist, werden über den mittleren Pegel an die übrigen
+  Figurensätze angeglichen (mit Begrenzer). Ergebnis: mittlerer Pegel der Figuren −17,3 dB (90 % zwischen −18,0 und
+  −16,5 dB), der Hörbeispiele −17,9 dB. Neue Audios werden beim Erzeugen automatisch kalibriert
+  (`python3 tools/tts.py calibrate` für alle vorhandenen). Figurensätze sind zusätzlich ohne Stille am Anfang und Ende geschnitten, damit zwischen
+  Sätzen keine langen Pausen entstehen. Die Ersatzstimme des Geräts spielt mit reduzierter Lautstärke.
 - **Figur und Lesen:** Die Figur liest im festgelegten Modelltempo (60/80/100 Wörter pro Minute) vor; Pausen,
   Betonungen und Stimmführung folgen der Textmarkierung. Gleichzeitig laufen immer: Aufnahme, Spracherkennung
   (Vosk, auf dem Gerät), Inhaltsprüfung (nur Wörter des Textes in Lesereihenfolge), Markierung der gelesenen Wörter,
