@@ -363,6 +363,34 @@ button{font:inherit;color:inherit}
 .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .countdown.waitbox{font-size:22px;font-family:var(--f-read);text-align:center;padding:16px}
 .countdown.waitbox p{margin:0 0 14px;max-width:32ch}
+.cd321{background:color-mix(in srgb,var(--paper) 35%,transparent);pointer-events:auto}
+.cdnum{display:inline-grid;place-items:center;width:150px;height:150px;border-radius:50%;background:var(--paper);box-shadow:0 6px 24px rgb(0 0 0 / .15);animation:cdPop 1s ease-out both}
+@keyframes cdPop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+.ready{z-index:9 !important}
+.ready svg{animation:readyBob .5s ease-in-out infinite alternate}
+@keyframes readyBob{to{transform:translateY(-6px)}}
+.wt.res-ok{border-bottom:4px solid var(--leaf);border-radius:7px 7px 2px 2px}
+.wt.res-no{background:#fde2b3 !important;border-bottom:4px solid #f59e0b;border-radius:7px 7px 2px 2px}
+.wt.res-dec{text-decoration:underline dotted #2b67c6 3px;text-underline-offset:6px}
+.scorebox{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--accent-soft, #eef3fa);display:flex;flex-direction:column;gap:6px}
+.schead{display:flex;align-items:center;gap:10px;font-size:20px}
+.scbig svg{width:30px;height:30px}
+.scrow{display:flex;align-items:center;gap:8px;font-size:17px}
+.scrow .scic svg{width:22px;height:22px}
+.scrow .scname{flex:1}
+.scst svg{width:20px;height:20px}
+.tricky{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:16px;margin-top:4px}
+.tricky span{width:100%}
+.trw{font:inherit;font-family:var(--f-read);font-size:19px;padding:4px 10px;border-radius:10px;border:2px dotted #2b67c6;background:var(--paper);cursor:pointer}
+.sclegend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted, #566676)}
+.sclegend .lg::before{content:"";display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.lg.ok::before{border-bottom:4px solid var(--leaf);height:6px}
+.lg.no::before{background:#f59e0b}
+.lg.dec::before{border-bottom:3px dotted #2b67c6;height:6px}
+.unlock{font-weight:700;color:var(--accent)}
+.evrow{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:3px}
+.evper{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
+.evhist{margin:0;padding-left:18px;font-size:14px}
 .countdown{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-head);font-size:96px;color:var(--accent);background:color-mix(in srgb,var(--paper) 70%,transparent);z-index:8}
 
 /* overlays */
@@ -565,7 +593,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
 
       <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
         <div class="card" id="evalCard">
-          <h2 style="font-size:22px">Überprüfung bewerten</h2>
+          <h2 style="font-size:22px">Ergebnisse und Lernfortschritt</h2>
           <div id="evalBody" style="margin-top:10px"></div>
         </div>
         <div class="card">
@@ -909,7 +937,7 @@ const TEXTS = [{"level": 1, "title": "Das Pferderennen", "paras": ["Lisa **liebt
    ProsodyCore.run(samples, sampleRate, words, params) → Messwerte und geprüfte Stellen. */
 const ProsodyCore = (()=>{
   const SR = 16000, HOP = 160, WIN = 640;
-  const DEFAULTS = {minPause:0.18, phraseGap:0.30, stall:1.0, thrOffset:0, emphDb:2.0, emphSt:1.5, emphDur:1.25, intoSt:2.0, rateMin:2.0, rateMax:5.5};
+  const DEFAULTS = {minPause:0.18, phraseGap:0.30, stall:1.0, thrOffset:0, emphDb:2.0, emphSt:1.5, emphDur:1.25, intoSt:2.0, rateMin:2.0, rateMax:5.5, confMin:0.6, simClose:0.6};
 
   function resample(x, sr){
     if(sr === SR) return Float32Array.from(x);
@@ -939,7 +967,7 @@ const ProsodyCore = (()=>{
     const den = a - 2*b + cc; const shift = den ? 0.5*(a-cc)/den : 0;
     return SR / (tau + Math.max(-1, Math.min(1, shift)));
   }
-  function analyzeSignal(x){
+  function analyzeSignal(x, noiseDb){
     const n = Math.max(0, Math.floor((x.length - WIN - SR/75) / HOP));
     const db = new Float32Array(n), f0 = new Float32Array(n);
     for(let i=0;i<n;i++){
@@ -950,7 +978,8 @@ const ProsodyCore = (()=>{
     const dbs = smooth(db, 2);
     const sorted = Array.from(dbs).sort((a,b)=>a-b);
     const pct = p => sorted.length ? sorted[Math.min(sorted.length-1, Math.floor(p*sorted.length))] : -100;
-    const floor = pct(0.10), peak = pct(0.97);
+    let floor = pct(0.10); const peak = pct(0.97);
+    if(noiseDb != null && isFinite(noiseDb)) floor = Math.min(Math.max(floor, noiseDb), peak - 10);   // measured room noise (countdown)
     for(let i=0;i<n;i++){ f0[i] = dbs[i] > floor + 6 ? yin(x, i*HOP) : 0; }
     // remove isolated pitch jumps (octave errors)
     for(let i=1;i<n-1;i++){ if(f0[i] && f0[i-1] && f0[i+1]){ const m = (f0[i-1]+f0[i+1])/2; if(Math.abs(12*Math.log2(f0[i]/m)) > 7) f0[i] = m; } }
@@ -1050,8 +1079,8 @@ const ProsodyCore = (()=>{
     const items = [];
     const add = (comp, i, label, status, value) => items.push({comp, word:i, label, status, value});
     const N = words.length;
-    const U = i => !!(WT[i] && WT[i].unread);
-    const NR = "nicht gelesen – nicht gewertet";
+    const U = i => !!(WT[i] && (WT[i].unread || WT[i].decode));
+    const NR = "Erlesefehler oder nicht gelesen – nicht als Prosodie gewertet";
     // pauses and stalls
     const stalls = [];
     for(let i=0;i<N-1;i++){
@@ -1150,23 +1179,169 @@ const ProsodyCore = (()=>{
   function run(samples, sr, words, P, opts){
     P = Object.assign({}, DEFAULTS, P||{});
     const x = resample(samples, sr);
-    const sig = analyzeSignal(x);
+    const sig = analyzeSignal(x, opts && opts.noiseDb);
     const seg = segment(sig, P);
     const rec = opts && opts.wordTimes;
     const readCount = rec ? rec.filter(Boolean).length : 0;
     if(rec && readCount < 2) return {error:"Es wurden kaum Wörter aus dem Text erkannt.", sig, seg, x, notRead:true};
     if(seg.first < 0 || (!rec && seg.nuc.length < 2)) return {error:"Keine Sprache erkannt. Ist das Mikrofon frei und laut genug?", sig, seg, x};
+    if(opts && opts.align) refineUnrec(opts.align, seg, words);
+    const recT = opts && opts.align ? opts.align.times : rec;
     const al = rec ? null : align(words, seg, P);
-    const WT = rec ? timesFromRecognition(words, rec) : wordTimes(words, al, seg);
+    const WT = rec ? timesFromRecognition(words, recT) : wordTimes(words, al, seg);
+    if(opts && opts.decode) opts.decode.forEach((d,i)=>{ if(d && WT[i]) WT[i].decode = true; });
     const ev = evaluate(words, sig, seg, WT, P);
     const dur = sec(seg.last - seg.first);
     const sylTotal = WT.reduce((s,w)=>s+w.syl,0);
     const notRead = WT.map((w,i)=>w.unread ? i : -1).filter(i=>i>=0);
     return {x, sig, seg, al, WT, ...ev, dur, wpm: (words.length - notRead.length) / (dur/60), sylTotal, nucCount: seg.nuc.length, P, notRead, recognised: !!rec};
   }
+
+  /* ---------- Lesegenauigkeit: Abgleich der erkannten Wörter mit dem Text ---------- */
+  /* Kölner Phonetik: phonetischer Code für deutsche Wörter */
+  function koeln(word){
+    const s = (word||"").toLowerCase().replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"s").replace(/[^a-z]/g,"");
+    let out = "";
+    for(let i=0;i<s.length;i++){
+      const c = s[i], prev = s[i-1] || "", next = s[i+1] || "";
+      let d = "";
+      if("aeijouy".includes(c)) d = "0";
+      else if(c==="h") d = "";
+      else if(c==="b") d = "1";
+      else if(c==="p") d = next==="h" ? "3" : "1";
+      else if(c==="d" || c==="t") d = "csz".includes(next) && next ? "8" : "2";
+      else if("fvw".includes(c)) d = "3";
+      else if("gkq".includes(c)) d = "4";
+      else if(c==="c"){
+        if(i===0) d = "ahkloqrux".includes(next) && next ? "4" : "8";
+        else d = ("ahkoqux".includes(next) && next && !"sz".includes(prev)) ? "4" : "8";
+      }
+      else if(c==="x") d = "ckq".includes(prev) && prev ? "8" : "48";
+      else if(c==="l") d = "5";
+      else if(c==="m" || c==="n") d = "6";
+      else if(c==="r") d = "7";
+      else if(c==="s" || c==="z") d = "8";
+      out += d;
+    }
+    let r = ""; for(const ch of out){ if(ch !== r[r.length-1]) r += ch; }
+    return r[0] + r.slice(1).replace(/0/g,"");
+  }
+  function lev(a, b){
+    const m = a.length, n = b.length; if(!m) return n; if(!n) return m;
+    let prev = Array.from({length:n+1}, (_,j)=>j);
+    for(let i=1;i<=m;i++){ const cur = [i]; for(let j=1;j<=n;j++) cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (a[i-1]===b[j-1] ? 0 : 1)); prev = cur; }
+    return prev[n];
+  }
+  /* 0 … 1: Ähnlichkeit aus Schreibung (Levenshtein) und Klang (Kölner Phonetik) */
+  function phonSim(a, b){
+    if(!a || !b) return 0; if(a===b) return 1;
+    const ka = koeln(a), kb = koeln(b);
+    const sp = 1 - lev(ka, kb)/Math.max(ka.length, kb.length, 1);
+    const sl = 1 - lev(a, b)/Math.max(a.length, b.length, 1);
+    return 0.5*sp + 0.5*sl;
+  }
+  const normW = s => (s||"").toLowerCase().replace(/[^a-zäöüß]/g,"");
+  /* tokens: [{word, start, end, conf}] in Lesereihenfolge (alle Ergebnisse der Spracherkennung, „[unk]“ = unverständlich).
+     Dynamischer Abgleich (Levenshtein/DTW über Wörter, mit Vertauschung): richtig, ersetzt, ausgelassen, vertauscht,
+     dazu eingefügte Wörter (Wiederholung, Selbstkorrektur, Einschub). */
+  function alignReading(words, tokens, P){
+    P = Object.assign({}, DEFAULTS, P||{});
+    const T = words.map(w=>normW(w.text)), R = tokens.map(t=>({...t, w: /\[unk\]/.test(t.word) ? "" : normW(t.word)}));
+    const n = T.length, m = R.length;
+    const subC = (i,j)=>{ const a = T[i], b = R[j].w; if(a===b) return 0; if(!b) return 0.95; return 1.25 - 0.55*phonSim(a,b); };
+    const insC = j=>R[j].w ? 1 : 0.55;
+    const D = Array.from({length:n+1}, ()=>new Float64Array(m+1)), B = Array.from({length:n+1}, ()=>new Uint8Array(m+1));
+    for(let i=1;i<=n;i++){ D[i][0] = i; B[i][0] = 2; }
+    for(let j=1;j<=m;j++){ D[0][j] = D[0][j-1] + insC(j-1); B[0][j] = 3; }
+    for(let i=1;i<=n;i++) for(let j=1;j<=m;j++){
+      let best = D[i-1][j-1] + subC(i-1,j-1), from = 1;
+      const del = D[i-1][j] + 1; if(del < best){ best = del; from = 2; }
+      const ins = D[i][j-1] + insC(j-1); if(ins < best){ best = ins; from = 3; }
+      if(i>1 && j>1 && T[i-1]!==T[i-2] && R[j-1].w===T[i-2] && R[j-2].w===T[i-1]){ const sw = D[i-2][j-2] + 0.6; if(sw < best){ best = sw; from = 4; } }
+      D[i][j] = best; B[i][j] = from;
+    }
+    const ops = []; let i = n, j = m;
+    while(i>0 || j>0){
+      const f = B[i][j];
+      if(f===1){ ops.push({op: T[i-1]===R[j-1].w ? "ok" : "sub", i:i-1, j:j-1}); i--; j--; }
+      else if(f===2){ ops.push({op:"del", i:i-1}); i--; }
+      else if(f===3){ ops.push({op:"ins", j:j-1, after:i-1}); j--; }
+      else { ops.push({op:"swap", i:i-1, j:j-1}); ops.push({op:"swap", i:i-2, j:j-2, first:true}); i -= 2; j -= 2; }
+    }
+    ops.reverse();
+    const per = T.map(()=>({status:"del", said:"", conf:null, sim:0, time:null}));
+    for(const o of ops){
+      if(o.op==="ins") continue;
+      const p = per[o.i];
+      if(o.op==="del"){ p.status = "del"; continue; }
+      const r = o.op==="swap" ? R[o.j] : R[o.j];
+      if(o.first) p.swapFirst = true;
+      p.status = o.op; p.said = r.word; p.conf = r.conf; p.sim = o.op==="ok" ? 1 : phonSim(T[o.i], r.w);
+      if(r.start != null) p.time = [r.start, r.end];
+    }
+    // Einschübe deuten: Wiederholung (schon gelesenes Wort noch einmal) oder Selbstkorrektur (danach folgt das richtige Wort)
+    const events = [];
+    for(let k=0;k<ops.length;k++){
+      const o = ops[k]; if(o.op!=="ins") continue;
+      const r = R[o.j]; if(!r.w && !(ops[k+1] && ops[k+1].op==="ok")) continue;        // reines Geräusch
+      const nextOk = ops.slice(k+1).find(x=>x.op!=="ins");
+      const recent = []; for(let q=o.after; q>=0 && q>o.after-3; q--) recent.push(q);
+      if(r.w && (recent.some(q=>T[q]===r.w) || (nextOk && T[nextOk.i]===r.w))) events.push({type:"rep", word: recent.find(q=>T[q]===r.w) ?? (nextOk ? nextOk.i : Math.max(0, o.after)), said:r.word, t:r.start});
+      else if(r.w && nextOk && nextOk.op==="ok" && phonSim(r.w, T[nextOk.i]) >= 0.45){ events.push({type:"selfcorr", word:nextOk.i, said:r.word, t:r.start}); per[nextOk.i].selfcorr = true; }
+      else if(r.w) events.push({type:"ins", word: Math.max(0, o.after), said:r.word, t:r.start});
+    }
+    // Auslassungen: ein einzelnes nicht erkanntes Wort zwischen zwei erkannten mit genug Zeit dazwischen gilt als gelesen
+    // (das Sprachmodell kennt nicht jedes Wort, z. B. Namen) – ohne Zeitlücke ist es ausgelassen.
+    for(let k=0;k<n;k++){
+      const p = per[k]; if(p.status!=="del") continue;
+      const a = per[k-1], b = per[k+1];
+      if(a && b && a.time && b.time && a.status!=="del" && b.status!=="del" && b.time[0] - a.time[1] >= 0.12*syllables(words[k].text)){
+        p.status = "unrec"; p.time = [a.time[1], b.time[0]];
+      }
+    }
+    for(let k=0;k<n;k++){
+      const p = per[k];
+      if(p.status==="del") events.push({type:"omit", word:k});
+      else if(p.status==="sub") events.push({type: p.sim >= P.simClose ? "pron" : "sub", word:k, said:p.said, sim:p.sim});
+      else if(p.status==="swap" && p.swapFirst) events.push({type:"swap", word:k, said:p.said + " " + per[k+1].said});
+      else if(p.status==="ok" && p.conf != null && p.conf < P.confMin && T[k].length >= 4) events.push({type:"unclear", word:k, said:p.said, conf:p.conf});
+    }
+    events.sort((x,y)=>x.word-y.word);
+    const cnt = t=>events.filter(e=>e.type===t).length;
+    const S_ = per.filter(p=>p.status==="sub").length, D_ = per.filter(p=>p.status==="del").length, SW = per.filter(p=>p.swapFirst).length;
+    const I_ = ops.filter(o=>o.op==="ins" && R[o.j].w).length;
+    const correct = per.filter(p=>p.status==="ok" || p.status==="unrec").length;
+    const readW = per.filter(p=>p.status!=="del").length;
+    const pron = per.filter(p=>p.status==="ok" && (p.conf==null || p.conf >= P.confMin)).length;
+    const times = per.map(p=>p.time && p.status!=="del" && (p.status!=="sub" || p.sim >= P.simClose) ? p.time : null);
+    // Erlesefehler: diese Wörter werden bei der Prosodie nicht gewertet
+    const decode = per.map(p=>p.status==="sub" || p.status==="swap" || !!p.selfcorr);
+    return {per, events, times, decode,
+      counts:{sub:S_, omit:D_, swap:SW, ins:cnt("ins"), rep:cnt("rep"), selfcorr:cnt("selfcorr"), unclear:cnt("unclear"), pron:cnt("pron")},
+      wer: n ? (S_ + D_ + SW + I_)/n : 0,
+      accuracy: n ? correct/n : 0,
+      pronunciation: readW ? pron/readW : 0, n};
+  }
+  /* „nicht erkannt, vermutlich gelesen“ nur, wenn in der Lücke wirklich gesprochen wurde – sonst ausgelassen */
+  function refineUnrec(RA, seg, words){
+    let changed = false;
+    RA.per.forEach((p,k)=>{
+      if(p.status!=="unrec" || !p.time) return;
+      const a = Math.round(p.time[0]*SR/HOP), b = Math.round(p.time[1]*SR/HOP);
+      let sp = 0; for(let f=Math.max(0,a); f<Math.min(seg.sp.length,b); f++) sp += seg.sp[f];
+      if(sp*HOP/SR < 0.07*syllables(words[k].text)){ p.status = "del"; p.time = null; RA.times[k] = null; RA.events.push({type:"omit", word:k}); RA.counts.omit++; changed = true; }
+    });
+    if(changed){ RA.events.sort((x,y)=>x.word-y.word); const n = RA.n; RA.accuracy = RA.per.filter(p=>p.status==="ok" || p.status==="unrec").length/n; RA.wer += 0; RA.wer = (RA.counts.sub + RA.counts.omit + RA.counts.swap + RA.counts.ins + RA.counts.rep)/n; }
+  }
+  /* Raumgeräusch (dB je Rahmen, Median) aus der Aufnahme während des Countdowns */
+  function noiseLevel(samples, sr){
+    const x = resample(samples, sr); const v = [];
+    for(let s=0; s+WIN<=x.length; s+=HOP){ let e = 0; for(let j=0;j<WIN;j++) e += x[s+j]*x[s+j]; v.push(10*Math.log10(e/WIN + 1e-10)); }
+    if(!v.length) return null; v.sort((a,b)=>a-b); return v[Math.floor(v.length*0.5)];
+  }
   const PKEY = "lesebegleiter.labor.params";
   function loadParams(){ const P = Object.assign({}, DEFAULTS); try{ Object.assign(P, JSON.parse(localStorage.getItem(PKEY) || "{}")); }catch(e){} return P; }
-  return {run, DEFAULTS, SR, HOP, syllables, loadParams, PKEY};
+  return {run, DEFAULTS, SR, HOP, syllables, loadParams, PKEY, alignReading, phonSim, koeln, noiseLevel};
 })();
 
 const mini = (key, cls) => `<div class="mini ${cls||""}">${FIG_SVG[key]}</div>`;
@@ -1568,7 +1743,7 @@ function buildSession(text){
   for(let k=1;k<idx.length;k++) steps.push({paras:[idx[k-1], idx[k]], kind:"pair"});
   const checkPara = (start+n < paras.length) ? start+n : idx[idx.length-1];
   return {text, paras, comps, focus, steps, step:0, checkPara, startPara:start, nParas:n,
-    t0: Date.now(), log:{attempts:0, hints:{}, listen:0, why:0, help:[], stalls:[], wpm:[], analysis:[], analysisFailed:0, notRead:[]}, figure:p.figure||"lion", quitEarly:false, checked:false, hintTurn:0};
+    t0: Date.now(), log:{attempts:0, hints:{}, listen:0, why:0, help:[], stalls:[], wpm:[], analysis:[], analysisFailed:0, notRead:[], reading:[]}, figure:p.figure||"lion", quitEarly:false, checked:false, hintTurn:0};
 }
 
 /* ---------- HOME ---------- */
@@ -1794,9 +1969,19 @@ async function beginReading(){
     else { F = new WordFollower(S.flat, model, Mic.sr); S.follow = F; micStart(d=>F.feed(d)); showMicChip(F); }
   }
   // countdown
-  const cd = document.createElement("div"); cd.className = "countdown"; $("#paper").appendChild(cd);
-  for(const n of ["3","2","1"]){ cd.textContent = n; await sleep(650); if(my!==runToken){ cd.remove(); return; } }
-  cd.remove();
+  const cd = document.createElement("div"); cd.className = "countdown cd321"; $("#paper").appendChild(cd);
+  const lock = on=>{ $("#btnGo").disabled = on; $("#btnShowMe").disabled = on; if(track && track.fig) track.fig.classList.toggle("ready", on); };
+  lock(true);
+  const n0 = Mic.on ? Mic.chunks.length : 0;
+  for(const n of ["3","2","1"]){
+    cd.innerHTML = `<span class="cdnum">${n}</span>`;
+    await sleep(1000);
+    if(my!==runToken){ cd.remove(); lock(false); return; }
+  }
+  cd.remove(); lock(false);
+  S.noiseDb = null;
+  if(Mic.on){ const ch = Mic.chunks.slice(n0); const len = ch.reduce((a,c)=>a+c.length,0);
+    if(len > Mic.sr){ const all = new Float32Array(len); let o = 0; for(const c of ch){ all.set(c,o); o += c.length; } S.noiseDb = ProsodyCore.noiseLevel(all, Mic.sr); } }
   S.readStart = Date.now();
   $("#btnDone").hidden = false;
   if(F) startFollow(my, F);                       // marks what the child really reads, ends the attempt, feeds the analysis
@@ -1837,13 +2022,16 @@ async function micOpen(){
   try{
     Mic.ctx = Mic.ctx || new (window.AudioContext || window.webkitAudioContext)();
     await Mic.ctx.resume();
-    Mic.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:1}});
+    // Rauschunterdrückung des Geräts an; keine automatische Pegelregelung des Browsers – sie würde die gemessene Betonung glätten.
+    // Die Lautstärke wird stattdessen langsam in der App angepasst (WordFollower.feed), der Raumpegel im Countdown gemessen.
+    Mic.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:true, autoGainControl:false, channelCount:1, sampleRate:{ideal:48000}}});
   }catch(e){ return false; }
   Mic.sr = Mic.ctx.sampleRate;
   Mic.src = Mic.ctx.createMediaStreamSource(Mic.stream);
   Mic.proc = Mic.ctx.createScriptProcessor(2048, 1, 1);
   const mute = Mic.ctx.createGain(); mute.gain.value = 0;
-  Mic.src.connect(Mic.proc); Mic.proc.connect(mute); mute.connect(Mic.ctx.destination);
+  Mic.hp = Mic.ctx.createBiquadFilter(); Mic.hp.type = "highpass"; Mic.hp.frequency.value = 70;   // Trittschall, Brummen, Tischklopfen
+  Mic.src.connect(Mic.hp); Mic.hp.connect(Mic.proc); Mic.proc.connect(mute); mute.connect(Mic.ctx.destination);
   Mic.proc.onaudioprocess = e=>{ if(!Mic.on) return; const d = new Float32Array(e.inputBuffer.getChannelData(0)); Mic.chunks.push(d); if(Mic.onData) Mic.onData(d); };
   return true;
 }
@@ -1854,7 +2042,7 @@ function micStop(){
   for(const c of Mic.chunks){ all.set(c,o); o += c.length; }
   Mic.chunks = []; return all;
 }
-function micClose(){ Mic.on = false; try{ Mic.proc && Mic.proc.disconnect(); Mic.src && Mic.src.disconnect(); Mic.stream && Mic.stream.getTracks().forEach(t=>t.stop()); }catch(e){} Mic.stream = null; }
+function micClose(){ Mic.on = false; try{ Mic.proc && Mic.proc.disconnect(); Mic.hp && Mic.hp.disconnect(); Mic.src && Mic.src.disconnect(); Mic.stream && Mic.stream.getTracks().forEach(t=>t.stop()); }catch(e){} Mic.stream = null; }
 let micLvlTimer = 0;
 function showMicChip(){ $("#micChip").hidden = false; clearInterval(micLvlTimer); micLvlTimer = setInterval(()=>{ const c = Mic.chunks[Mic.chunks.length-1]; let s = 0; if(c){ for(let i=0;i<c.length;i+=8) s += c[i]*c[i]; s = Math.sqrt(s/(c.length/8)); } $("#micLvl").style.width = Math.max(0, Math.min(100, (20*Math.log10(s+1e-6)+55)/45*100))+"%"; }, 90); }
 function hideMicChip(){ clearInterval(micLvlTimer); $("#micChip").hidden = true; }
@@ -1911,10 +2099,18 @@ class WordFollower{
     this.rec = new model.KaldiRecognizer(sr, JSON.stringify(vocab.concat(["[unk]"])));
     this.rec.setWords(true);
     this.sr = sr; this.pos = -1; this.uttStart = 0; this.times = new Array(words.length).fill(null); this.cb = {};
+    this.tokens = []; this.env = 0.03;
     this.rec.on("partialresult", m=>{ const txt = m.result && m.result.partial; if(txt) this.match(txt.split(" "), null); });
-    this.rec.on("result", m=>{ const r = m.result || {}; if(r.result && r.result.length){ this.match(r.result.map(x=>x.word), r.result); } this.uttStart = Math.max(this.uttStart, this.pos + 1); this.cb.final && this.cb.final(); });
+    this.rec.on("result", m=>{ const r = m.result || {}; if(r.result && r.result.length){ this.tokens.push(...r.result.map(x=>({word:x.word, start:x.start, end:x.end, conf:x.conf}))); this.match(r.result.map(x=>x.word), r.result); } this.uttStart = Math.max(this.uttStart, this.pos + 1); this.cb.final && this.cb.final(); });
   }
-  feed(d){ try{ this.rec.acceptWaveformFloat(d, this.sr); }catch(e){} }
+  /* langsame Pegelanpassung nur für die Worterkennung (leise Kinder werden angehoben, die Betonung bleibt erhalten) */
+  feed(d){
+    let s = 0; for(let i=0;i<d.length;i+=4) s += d[i]*d[i]; const rms = Math.sqrt(s/(d.length/4));
+    this.env = rms > this.env ? this.env*0.8 + rms*0.2 : Math.max(0.004, this.env*0.997);
+    const g = Math.min(6, Math.max(0.6, 0.08/this.env));
+    const x = g===1 ? d : Float32Array.from(d, v=>Math.max(-1, Math.min(1, v*g)));
+    try{ this.rec.acceptWaveformFloat(x, this.sr); }catch(e){}
+  }
   /* align recognised words to the text, strictly in reading order:
      the next expected word is accepted directly; skipping ahead (up to 3 words) only counts when the
      following recognised word also fits. Isolated look-alike words from other speech are ignored. */
@@ -2026,17 +2222,21 @@ function finishReading(){
     if(!isCheck) openOverlay(`<div class="talk">${mini(S.figure)}<div class="bubble"><p>${esc(lineText("listen_wait"))}</p></div></div>`);
     F.finish().then(times=>{
       if(my!==runToken || !S) return;
-      let R = null;
-      try{ R = ProsodyCore.run(samples, Mic.sr, S.flat, ProsodyCore.loadParams(), {wordTimes: times}); }catch(e){ R = null; }
+      let R = null, RA = null;
+      const P = ProsodyCore.loadParams();
+      try{ RA = F.tokens.length ? ProsodyCore.alignReading(S.flat, F.tokens, P) : null; }catch(e){ RA = null; }
+      try{ R = ProsodyCore.run(samples, Mic.sr, S.flat, P, {wordTimes: RA ? RA.times : times, align: RA, decode: RA && RA.decode, noiseDb: S.noiseDb}); }catch(e){ R = null; }
+      if(R) R.read = RA;
       if(R && !R.error){
         R.sum = summarizeAnalysis(R);
         S.log.analysis.push({kind:S.cur.kind, parts:S.cur.paras.map(x=>x+1), per:R.sum.per, stalls:R.stalls.map(s=>S.flat[s.word] ? S.flat[s.word].text : ""), wpm:Math.round(R.wpm)});
         S.log.wpm.push(Math.round(R.wpm));
         R.stalls.forEach(s=>{ const w = S.flat[s.word]; if(w) S.log.stalls.push(w.text); });
         if(R.notRead.length) S.log.notRead.push(...R.notRead.map(i=>S.flat[i].text));
+        if(RA) S.log.reading.push(readingLog(RA, S.cur.kind));
       } else S.log.analysisFailed++;
       const ok = R && !R.error;
-      if(isCheck){ S.checked = true; S.checkAuto = ok ? {items:R.items.map(it=>({comp:it.comp, label:it.label, status:it.status, value:it.value})), per:R.sum.per} : null; endSession(false); return; }
+      if(isCheck){ S.checked = true; S.checkAuto = ok ? {items:R.items.map(it=>({comp:it.comp, label:it.label, status:it.status, value:it.value})), per:R.sum.per, score:R.sum.score, reading: RA ? readingLog(RA, "check") : null} : null; endSession(false); return; }
       closeOverlay(true);
       if((!ok && R && R.notRead) || (ok && R.notRead.length > S.flat.length*0.5)){ showNotRead(); return; }
       showFeedback(ok ? R : null);
@@ -2052,13 +2252,29 @@ function showNotRead(){
   figSpeak(["not_heard"]);
   $("#nrAgain").onclick = ()=>{ stopAll(); closePanel(); setGo("start"); $("#btnGo").click(); };
 }
+/* Lesegenauigkeit für Bericht und Lehrkraft (ohne Tonaufnahme, nur Wörter und Zahlen) */
+function readingLog(RA, kind){
+  const W = S.flat, T = i=>W[i] ? W[i].text : "";
+  const ev = RA.events.map(e=>({type:e.type, word:T(e.word), said:e.said || ""}));
+  return {kind, accuracy:Math.round(RA.accuracy*100), wer:Math.round(RA.wer*100), pron:Math.round(RA.pronunciation*100), counts:RA.counts, events:ev.slice(0,40)};
+}
+const ERR_NAME = {omit:"ausgelassen", sub:"verlesen", pron:"ähnlich ausgesprochen", swap:"vertauscht", rep:"wiederholt", selfcorr:"selbst verbessert", ins:"eingefügt", unclear:"undeutlich"};
+function eventText(e){
+  if(e.type==="sub" || e.type==="pron") return `„${e.word}“ → „${e.said}“`;
+  if(e.type==="swap") return `„${e.said}“ statt umgekehrt`;
+  if(e.type==="selfcorr") return `„${e.said}“ → „${e.word}“`;
+  if(e.type==="rep" || e.type==="ins") return `„${e.said}“`;
+  return `„${e.word}“`;
+}
 function summarizeAnalysis(R){
   const per = {};
   for(const c of ORDER.filter(c=>S.comps.includes(c))){
     const its = R.items.filter(it=>it.comp===c && (it.status==="ok" || it.status==="no"));
     if(its.length){ const ok = its.filter(it=>it.status==="ok").length; per[c] = {ok, n:its.length, pct:Math.round(ok/its.length*100)}; }
   }
-  return {per};
+  // Punktzahl: alle Stellen der aktuellen Kompetenzstufe zusammen (Lesetempo zählt nicht mit)
+  let ok = 0, n = 0; for(const c in per){ if(c==="tempo") continue; ok += per[c].ok; n += per[c].n; }
+  return {per, score:{ok, n, pct: n ? Math.round(ok/n*100) : null}};
 }
 function sentenceOfFlat(k){
   const W = S.flat; let a = k; while(a>0 && !(W[a-1].pause>=0.5)) a--;
@@ -2227,6 +2443,7 @@ function renderFeedback(fb){
       ${fb.whyK ? `<p class="whytext">${esc(L[fb.whyK])}</p>` : ""}
       <p class="muted" style="font-size:16px;margin:0">${esc(fb.next)}</p>
     </div></div>
+    ${fb.R ? scoreHTML(fb.R) : ""}
     <div class="row" style="margin-top:12px">
       <button class="btn soft" id="fAgain" type="button">${ICON('<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>')}Nochmal</button>
       <button class="btn soft" id="fListen" type="button">${ICON('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>')}Hörbeispiel</button>
@@ -2234,8 +2451,34 @@ function renderFeedback(fb){
       <button class="btn big" id="fNext" type="button">Weiter</button>
     </div>`, fb.sent ? fb.sent[0] : null);
   $("#fAgain").onclick = ()=>playFeedback(fb);
+  document.querySelectorAll("#fbCard .trw").forEach(b=>b.onclick = ()=>{ stopAll(); wordHelp(+b.dataset.i); });
   $("#fListen").onclick = ()=>{ stopAll(); S.log.listen++; listenExample(); };
   $("#fNext").onclick = ()=>{ stopAll(); closePanel(); nextStep(fb.timeUp); };
+}
+const STAR = f=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="${f?"var(--sun)":"var(--line)"}"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
+const starsOf = pct=>pct>=80 ? 3 : pct>=50 ? 2 : 1;
+function scoreHTML(R){
+  const sc = R.sum.score, per = R.sum.per;
+  const rows = ORDER.filter(c=>per[c]).map(c=>`<div class="scrow"><span class="scic">${ICON(COMP[c].ic)}</span><span class="scname">${esc(COMP[c].kid)}${c==="tempo"?" ⭐":""}</span><span class="scst">${[1,2,3].map(k=>STAR(k<=starsOf(per[c].pct))).join("")}</span></div>`).join("");
+  const tricky = R.read ? [...new Map(R.read.events.filter(e=>["omit","sub","pron","swap","selfcorr","unclear"].includes(e.type)).map(e=>[e.word, e])).values()].slice(0,6) : [];
+  return `<div class="scorebox">
+    ${sc.n ? `<div class="schead"><span class="scbig">${[1,2,3].map(k=>STAR(k<=starsOf(sc.pct))).join("")}</span><b>${sc.ok} von ${sc.n} Punkten</b></div>` : ""}
+    ${rows}
+    ${tricky.length ? `<div class="tricky"><span>Diese Wörter üben wir noch – tippe sie an:</span>${tricky.map(e=>`<button class="trw" type="button" data-i="${e.word}">${esc(S.flat[e.word].text)}</button>`).join("")}</div>` : ""}
+    <div class="sclegend"><span class="lg ok">gut gemacht</span><span class="lg no">noch üben</span>${tricky.length?'<span class="lg dec">Wort üben</span>':""}</div>
+  </div>`;
+}
+/* die betroffenen Stellen im Text hervorheben (nur Teilkompetenzen der aktuellen Stufe) */
+function markResults(R){
+  const els = i=>document.querySelector(`#readStage .w[data-i="${i}"] .wt`);
+  document.querySelectorAll("#readStage .wt").forEach(t=>t.classList.remove("res-ok","res-no","res-dec"));
+  const W = S.flat;
+  for(const it of R.items){
+    if(it.comp==="tempo" || !S.comps.includes(it.comp) || (it.status!=="ok" && it.status!=="no")) continue;
+    const idx = it.comp==="phr" ? W.map((w,k)=>k).filter(k=>W[k].unit===W[it.word].unit) : [it.word];
+    for(const k of idx){ const t = els(k); if(!t) continue; if(it.status==="no"){ t.classList.add("res-no"); t.classList.remove("res-ok"); } else if(!t.classList.contains("res-no")) t.classList.add("res-ok"); }
+  }
+  if(R.read) for(const e of R.read.events){ if(["omit","sub","pron","swap","selfcorr","unclear"].includes(e.type)){ const t = els(e.word); if(t) t.classList.add("res-dec"); } }
 }
 function showFeedback(R){
   const A = R ? analysisFeedback(R) : null;
@@ -2248,7 +2491,8 @@ function showFeedback(R){
   const L = FIG_LINES(S.figure);
   let sent = null, hi = [-1,-1];
   if(ex){ sent = sentRange(ex.i); hi = ex.unitIdx ? [ex.unitIdx[0], ex.unitIdx[ex.unitIdx.length-1]] : [ex.i, ex.i]; }
-  const fb = {comp, ex, keys, spot: ex ? spot : "Zum Beispiel:", sent, hi, whyK: ex ? whyKey(comp, ex) : null,
+  if(R) markResults(R);
+  const fb = {R, comp, ex, keys, spot: ex ? spot : "Zum Beispiel:", sent, hi, whyK: ex ? whyKey(comp, ex) : null,
               msg: `${L[keys[0]]} ${L[keys[1]]}`, next: L[keys[2]], timeUp};
   S.fb = fb;
   renderFeedback(fb);
@@ -2459,9 +2703,10 @@ function endSession(early){
   if(!early && reached >= S.paras.length - 1){ if(!p.done.includes(S.text.title)) p.done.push(S.text.title); p.progress[S.text.title] = 0; }
   else p.progress[S.text.title] = Math.min(reached, S.paras.length - 1);
   p.sessions = (p.sessions||0) + 1;
+  store.lastCheck = (!early && S.checked) ? autoCheck(p) : null;
+  if(store.lastCheck){ p.checks = p.checks || []; p.checks.push(store.lastCheck); if(p.checks.length > 30) p.checks.shift(); }
   const report = buildReport(early);
   store.lastReport = report;
-  store.lastCheck = (!early && S.checked) ? {kennung:store.config.kennung, title:S.text.title, para:S.checkPara, comps:S.comps, focus:S.focus, levelKey:stageKey(), variant:store.config.variant, date:new Date().toISOString(), saved:false, auto:S.checkAuto||null} : null;
   p.history.push({date:new Date().toISOString(), text:S.text.title, comps:S.comps, early});
   saveStore();
   const F = FIGS[S.figure];
@@ -2469,9 +2714,27 @@ function endSession(early){
   const nStars = early ? 1 : 3;
   $("#endStars").innerHTML = Array.from({length:3},(_,k)=>`<svg viewBox="0 0 24 24" fill="${k<nStars?"var(--sun)":"var(--line)"}"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`).join("");
   const endK = early ? "end_early" : "end_done", msg = lineText(endK, S.figure);
-  $("#endBubble").innerHTML = `<p>${esc(msg)}</p>`;
+  const unl = store.lastCheck && store.lastCheck.unlocked;
+  $("#endBubble").innerHTML = `<p>${esc(msg)}</p>${unl ? `<p class="unlock">⭐ Du hast die nächste Stufe geschafft!</p>` : ""}`;
   show("end"); figSpeak([endK], S.figure);
   S = null;
+}
+/* automatische Bewertung der Überprüfung: alle Teilkompetenzen der Stufe zusammen ≥ 80 % (Lesetempo separat) */
+function autoCheck(p){
+  const a = S.checkAuto, base = S.comps.filter(c=>c!=="tempo");
+  const ck = {kennung:store.config.kennung, title:S.text.title, para:S.checkPara, comps:S.comps, variant:store.config.variant, stage:stageIndex(), date:new Date().toISOString(), auto:a||null};
+  if(!a || !a.score || !a.score.n){ ck.result = "none"; ck.msg = "Die Überprüfung konnte nicht ausgewertet werden (keine verwertbare Aufnahme). Sie wird in der nächsten Sitzung wiederholt."; return ck; }
+  let ok = 0, n = 0; for(const c of base){ if(a.per[c]){ ok += a.per[c].ok; n += a.per[c].n; } }
+  ck.pct = n ? Math.round(ok/n*100) : 0; ck.pass = ck.pct >= 80;
+  ck.per = Object.fromEntries(Object.entries(a.per).map(([c,v])=>[c, v.pct]));
+  if(store.config.variant==="A"){
+    const cur = Math.min(p.stage.K || 0, STAGES.length-1);
+    if(ck.pass && cur < STAGES.length-1){ p.stage.K = cur+1; ck.unlocked = true; ck.msg = `Bestanden (${ck.pct} %). Kompetenzstufe 2 (Betonung + Stimmführung) wurde automatisch freigeschaltet.`; }
+    else if(ck.pass) ck.msg = `Bestanden (${ck.pct} %). Beide Kompetenzstufen sind erreicht.`;
+    else ck.msg = `Noch unter 80 % (${ck.pct} %) – das Kind übt mit der aktuellen Kompetenzstufe weiter.`;
+  } else ck.msg = ck.pass ? `Die Kompetenzstufe wird sicher umgesetzt (${ck.pct} %).` : `Noch unter 80 % (${ck.pct} %) – weiter gezielt üben.`;
+  ck.result = ck.pass ? "pass" : "fail";
+  return ck;
 }
 function buildReport(early){
   const c = store.config, L = S.log;
@@ -2488,21 +2751,27 @@ function buildReport(early){
   if(L.help.length + L.stalls.length >= 4) rec.push("Wiederholte Schwierigkeiten beim Erlesen: ggf. einen leichteren Text wählen.");
   if(L.tooHard) rec.push(`Kind meldete „zu schwer“ bei „${L.tooHard}“` + (L.switchedTo ? `, gewechselt zu „${L.switchedTo}“.` : "."));
   if(early) rec.push("Sitzung vorzeitig beendet: Motivation im Blick behalten, nächstes Mal ggf. kürzere Einheit.");
-  if(S.checked) rec.push("Bitte die Überprüfung im Bereich „Überprüfung bewerten“ einschätzen; erst dann wird über die Freischaltung entschieden.");
+  const RL = L.reading, errSum = {}; RL.forEach(r=>r.events.forEach(e=>{ (errSum[e.type] = errSum[e.type] || []).push(eventText(e)); }));
+  if(RL.length && RL.reduce((a,r)=>a+r.accuracy,0)/RL.length < 90) rec.push("Lesegenauigkeit unter 90 %: Erlesen (Dekodieren) gezielt üben bzw. leichteren Text wählen.");
   if(!rec.length) rec.push("Mit dem aktuellen Kompetenzschritt weiterüben.");
   return [
 `LESEBEGLEITER · Sitzungsbericht`,
 `Name: ${kidName(c.kennung)}   Datum: ${new Date().toLocaleDateString("de-DE")}   Dauer: ca. ${mins} Min.`,
 `Förderart: ${c.variant==="A" ? "Variante A, Kompetenzstufe "+(stageIndex()+1) : "Variante B, Kompetenzstufe "+(bundleKey()==="b1"?1:2)} · Niveaustufe ${c.level}${c.tempoStar ? " · Sternchenaufgabe Lesetempo" : ""}`,
 `Aktive Teilkompetenzen: ${S.comps.map(k=>COMP[k].t).join(", ")}`,
-`Figur: ${FIGS[S.figure].name} (${FIGS[S.figure].kind})   Modus: ${c.mode==="mic" && !S.micFailed ? "Figur folgt der Stimme (Mikrofon), automatische Auswertung" : "Figur gibt Tempo vor ("+c.tempo+" W/min)"}${S.micFailed ? " – Mikrofon nicht freigegeben" : ""}`,
+`Figur: ${FIGS[S.figure].name} (${FIGS[S.figure].kind})   Modelltempo: ${c.tempo} Wörter/min   Auswertung: ${S.micFailed ? "nicht möglich (Mikrofon oder Worterkennung nicht verfügbar)" : "automatisch (Mikrofon + Worterkennung)"}`,
 `Text: „${S.text.title}“ (${parts})`,
 ``,
 `Leseversuche: ${L.attempts}${early ? " (vorzeitig beendet)" : ""}`,
 `Hinweise der Figur: ${hints}`,
 `Hörbeispiel genutzt: ${L.listen}×`,
 `Lesetempo: ${wpm}`,
-...(anaLines.length ? [``, `Automatische Auswertung (vorläufige Grenzwerte, bitte stichprobenartig prüfen):`, ...anaLines] : []),
+...(anaLines.length ? [``, `Automatische Prosodie-Auswertung:`, ...anaLines] : []),
+``,
+`Lesegenauigkeit (Abgleich der erkannten Wörter mit dem Text):`,
+...(RL.length ? RL.map((r,k)=>`  ${r.kind==="check" ? "Überprüfung" : "Versuch "+(k+1)}: ${r.accuracy} % richtig · Wortfehlerrate ${r.wer} % · Aussprache sicher erkannt ${r.pron} %`) : ["  nicht gemessen"]),
+...Object.entries(errSum).map(([t,v])=>`  ${ERR_NAME[t]}: ${[...new Set(v)].slice(0,12).join(", ")}`),
+...(S.checked && store.lastCheck ? [``, `Überprüfung (automatisch): ${store.lastCheck.msg}`, ...(store.lastCheck.per ? ["  " + Object.entries(store.lastCheck.per).map(([k,v])=>COMP[k].t+" "+v+" %").join(", ")] : [])] : []),
 ``,
 `Erlesen (getrennt von Prosodie erfasst):`,
 `  Wörter vorlesen lassen: ${help}`,
@@ -2512,7 +2781,7 @@ function buildReport(early){
 `Empfehlung:`, ...rec.map(r=>"  · "+r),
 c.notes ? `\nHinweise der Lehrkraft: ${c.notes}` : ``,
 ``,
-(c.mode==="mic" && !S.micFailed) ? `Hinweis zur Auswertung: Die automatische Auswertung misst Pausen, Lautstärke, Tonhöhe und Silbentempo und vergleicht sie mit den Markierungen. Unsichere Stellen werden nicht gewertet. Die Freischaltung erfolgt erst nach Bestätigung durch die Lehrkraft.` : `Hinweis zur Auswertung: Ohne Mikrofon gibt es keine automatische Auswertung. Die 80-%-Bewertung erfolgt über die Checkliste der Lehrkraft.`
+!S.micFailed ? `Hinweis zur Auswertung: Die Bewertung erfolgt ausschließlich automatisch. Die erkannten Wörter werden mit dem Text abgeglichen (Auslassungen, Verlesungen, Vertauschungen, Wiederholungen, Selbstkorrekturen); Wörter mit Erlesefehlern zählen nicht als Prosodie-Fehler. Pausen, Lautstärke, Tonhöhe und Dauer werden mit den Markierungen verglichen; unsichere Stellen werden nicht gewertet.` : `Hinweis zur Auswertung: Ohne Mikrofon bzw. Worterkennung war keine Auswertung möglich.`
   ].join("\n");
 }
 $("#btnEndTeacher").addEventListener("click", ()=>askPin(()=>show("teacher")));
@@ -2743,66 +3012,26 @@ $("#impIn").addEventListener("change", async e=>{
   }catch(err){ toast("Diese Datei ist keine Lesebegleiter-Klassendatei."); }
 });
 
-/* check evaluation (teacher checklist, 80 % per competence) */
-function checkItems(words, comps){
-  const items = {};
-  if(comps.includes("phr")){ const u = {}; words.forEach(w=>{ (u[w.unit]=u[w.unit]||[]).push(w.text); }); items.phr = Object.values(u).filter(a=>a.length>=2).map(a=>`„${a.join(" ")}“ zusammenhängend`); }
-  if(comps.includes("pau")) items.pau = words.filter(w=>w.pause>0).map(w=>`Pause nach „${w.text}“`);
-  if(comps.includes("emph")) items.emph = words.filter(w=>w.em).map(w=>`„${w.text}“ hervorgehoben`);
-  if(comps.includes("into")) items.into = words.filter(w=>w.tone).map(w=>`„${w.text}“ ${w.tone==="up"?"steigend":w.tone==="down"?"fallend":"steigend-fallend"}`);
-  if(comps.includes("tempo")){ const sents = []; let cur = []; words.forEach(w=>{ cur.push(w.text); if(w.pause>=0.5){ sents.push(cur); cur=[]; } }); if(cur.length) sents.push(cur); items.tempo = sents.map((s,k)=>`Satz ${k+1} („${s.slice(0,3).join(" ")} …“) passend`); }
-  return items;
-}
-/* 80 % threshold: summed over all competences of the current stage, tempo is reported separately */
-function sumThreshold(box, comps){
-  let on = 0, all = 0;
-  comps.filter(k=>k!=="tempo").forEach(k=>{ all += box.querySelectorAll(`input[data-k="${k}"]:not([disabled])`).length; on += box.querySelectorAll(`input[data-k="${k}"]:checked:not([disabled])`).length; });
-  return {on, all, pct: all ? Math.round(on/all*100) : 100};
-}
+/* automatische Ergebnisse (nur Einsicht – die Lehrkraft bewertet nicht selbst) */
 function renderEval(){
-  const box = $("#evalBody"); const ck = store.lastCheck;
-  if(!ck){ box.innerHTML = `<p class="muted" style="margin:0">Nach einer Sitzung erscheint hier die Checkliste für den Teil, den das Kind ohne Figur gelesen hat.</p>`; return; }
-  const t = allTexts().find(x=>x.title===ck.title); if(!t){ box.textContent = "Text nicht gefunden."; return; }
-  let unit = 0; let words = [];
-  t.paras.forEach((src,k)=>{ const r = parsePara(src, unit); unit = r.nextUnit; if(k===ck.para) words = r.words; });
-  const items = {};
-  if(ck.auto){ for(const it of ck.auto.items){ if(!ck.comps.includes(it.comp)) continue; (items[it.comp] = items[it.comp] || []).push({label:it.label, on:it.status==="ok", off:it.status==="skip", note:it.status==="unsure" ? "unsicher" : it.status==="skip" ? "Stockung, nicht gewertet" : it.value}); } }
-  else { const ci = checkItems(words, ck.comps); for(const k in ci) items[k] = ci[k].map(label=>({label, on:false, off:false, note:""})); }
-  box.innerHTML = `<p style="margin:0 0 10px">${esc(kidName(ck.kennung))} · „${esc(ck.title)}“, Teil ${ck.para+1}. Haken Sie an, was das Kind angemessen umgesetzt hat. Freigeschaltet wird, wenn alle Kompetenzen der Stufe zusammen mindestens 80 % erreichen (Lesetempo zählt nicht mit).</p>
-    ${ck.auto ? `<p class="note" style="margin:0 0 10px;border-left-color:var(--accent);background:var(--accent-soft)">Die Haken hat die automatische Auswertung gesetzt. Bitte prüfen und korrigieren; erst Ihr „Bewertung speichern“ schaltet frei. Gelb: unsicher – bitte selbst entscheiden.</p>` : ""}
-    <p class="note" style="margin:0 0 12px">${esc(t.paras[ck.para].replace(/\*\*/g,""))}</p>
-    ${ck.comps.map(k=>`<div class="evalgrp" data-k="${k}"><h3>${COMP[k].t}<span class="pct" data-pct="${k}">0 %</span></h3>
-      <div class="evalitems">${(items[k]||[]).map((it,j)=>`<label class="${it.note==="unsicher"?"unsure":""}" title="${esc(it.note||"")}"><input type="checkbox" data-k="${k}" id="ev-${k}-${j}" ${it.on?"checked":""} ${it.off?"disabled":""}>${esc(it.label)}${it.note?` <small class="muted">· ${esc(it.note)}</small>`:""}</label>`).join("") || '<span class="muted">Keine Stelle in diesem Teil.</span>'}</div>
-      <div class="row" style="margin-top:8px"><button class="btn ghost small" type="button" data-all="${k}">Alle angemessen</button></div></div>`).join("")}
-    <p style="margin:0 0 10px;font-weight:700"><span id="evalTotal" class="pct"></span></p>
-    <div class="row"><button class="btn" id="btnEvalSave" type="button" ${ck.saved?"disabled":""}>${ck.saved?"Bewertung gespeichert":"Bewertung speichern"}</button><span id="evalResult" class="muted" style="font-size:15px"></span></div>`;
-  const upd = ()=>{
-    const tot = sumThreshold(box, ck.comps), te = box.querySelector("#evalTotal");
-    if(te){ te.textContent = `Zusammen (ohne Lesetempo): ${tot.pct} % – ${tot.pct>=80 ? "Schwelle erreicht" : "unter 80 %"}`; te.className = "pct " + (tot.pct>=80 ? "ok" : "no"); }
-    ck.comps.forEach(k=>{
-      const all = box.querySelectorAll(`input[data-k="${k}"]:not([disabled])`); const on = box.querySelectorAll(`input[data-k="${k}"]:checked:not([disabled])`);
-      const pct = all.length ? Math.round(on.length/all.length*100) : 100;
-      const el = box.querySelector(`[data-pct="${k}"]`); el.textContent = pct+" %"; el.className = "pct "+(pct>=80?"ok":"no"); el.dataset.v = pct;
-    });
+  const box = $("#evalBody"); const key = selProfileKey(); const prof = store.profiles[key];
+  const checks = (prof && prof.checks || []).slice().reverse();
+  const hist = (prof && prof.history || []).slice(-8).reverse();
+  const stage = prof ? Math.min(prof.stage.K || 0, STAGES.length-1) + 1 : 1;
+  if(!checks.length && !hist.length){ box.innerHTML = `<p class="muted" style="margin:0">${esc(kidName(key))}: noch keine Sitzung. Nach jeder Überprüfung erscheint hier das automatische Ergebnis.</p>`; return; }
+  const cRow = ck=>{
+    const d = new Date(ck.date).toLocaleDateString("de-DE");
+    const per = ck.per ? Object.entries(ck.per).map(([k,v])=>`<span class="pct ${v>=80?"ok":"no"}">${esc(COMP[k].t)} ${v} %</span>`).join(" ") : "";
+    const rd = ck.auto && ck.auto.reading;
+    return `<div class="evrow"><div><b>${d}</b> · „${esc(ck.title)}“, Teil ${ck.para+1} · Stufe ${(ck.stage||0)+1}</div>
+      ${ck.pct!=null ? `<div class="evtot pct ${ck.pass?"ok":"no"}">Zusammen ${ck.pct} % – ${ck.pass?"Schwelle erreicht":"unter 80 %"}</div>` : ""}
+      ${per ? `<div class="evper">${per}</div>` : ""}
+      ${rd ? `<div class="muted" style="font-size:14px">Lesegenauigkeit ${rd.accuracy} % · Wortfehlerrate ${rd.wer} % · Aussprache ${rd.pron} %</div>` : ""}
+      <div style="font-size:14px">${esc(ck.msg||"")}</div></div>`;
   };
-  box.onchange = upd;
-  box.querySelectorAll("[data-all]").forEach(b=>b.onclick = ()=>{ box.querySelectorAll(`input[data-k="${b.dataset.all}"]:not([disabled])`).forEach(i=>i.checked = true); upd(); });
-  upd();
-  $("#btnEvalSave").onclick = ()=>{
-    const res = {}; ck.comps.forEach(k=>res[k] = +box.querySelector(`[data-pct="${k}"]`).dataset.v);
-    const tot = sumThreshold(box, ck.comps), pass = tot.pct >= 80;
-    const prof = profileOf(ck.kennung);
-    let msg;
-    if(ck.variant==="A"){
-      const cur = Math.min(prof.stage.K || 0, STAGES.length-1);
-      if(pass && cur < STAGES.length-1){ prof.stage.K = cur+1; msg = `Bestanden (${tot.pct} %). Kompetenzstufe 2 freigeschaltet: Betonung + Stimmführung.`; }
-      else if(pass){ msg = `Bestanden (${tot.pct} %). Beide Kompetenzstufen sind erreicht.`; }
-      else msg = `Noch unter 80 % (${tot.pct} %) – das Kind übt mit der aktuellen Kompetenzstufe weiter.`;
-    } else msg = pass ? `Die Kompetenzstufe wird sicher umgesetzt (${tot.pct} %).` : `Noch unter 80 % (${tot.pct} %) – weiter gezielt üben.`;
-    ck.saved = true; ck.result = res;
-    store.lastReport += `\n\nÜberprüfung (Lehrkraft-Einschätzung): zusammen ${tot.pct} % · ${Object.entries(res).map(([k,v])=>COMP[k].t+" "+v+" %").join(", ")}\n${msg}`;
-    saveStore(); renderTeacher(); $("#evalResult").textContent = msg; toast(msg);
-  };
+  box.innerHTML = `<p style="margin:0 0 10px">${esc(kidName(key))} · aktuell <b>Kompetenzstufe ${stage}</b>. Die Überprüfung wird automatisch ausgewertet; freigeschaltet wird, wenn alle Teilkompetenzen der Stufe zusammen mindestens 80 % erreichen (Lesetempo zählt nicht mit).</p>
+    ${checks.length ? `<h3 style="font-size:17px;margin:12px 0 6px">Überprüfungen</h3>${checks.slice(0,6).map(cRow).join("")}` : `<p class="muted">Noch keine Überprüfung.</p>`}
+    ${hist.length ? `<h3 style="font-size:17px;margin:14px 0 6px">Sitzungen</h3><ul class="evhist">${hist.map(h=>`<li>${new Date(h.date).toLocaleDateString("de-DE")} · „${esc(h.text)}“${h.early?" (vorzeitig beendet)":""}</li>`).join("")}</ul>` : ""}`;
 }
 $("#btnCopy").addEventListener("click", async ()=>{
   const txt = $("#reportBox").textContent;

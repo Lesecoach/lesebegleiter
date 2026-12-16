@@ -132,7 +132,7 @@ details.card summary{cursor:pointer;font-family:var(--f-head);font-size:19px;fon
    ProsodyCore.run(samples, sampleRate, words, params) → Messwerte und geprüfte Stellen. */
 const ProsodyCore = (()=>{
   const SR = 16000, HOP = 160, WIN = 640;
-  const DEFAULTS = {minPause:0.18, phraseGap:0.30, stall:1.0, thrOffset:0, emphDb:2.0, emphSt:1.5, emphDur:1.25, intoSt:2.0, rateMin:2.0, rateMax:5.5};
+  const DEFAULTS = {minPause:0.18, phraseGap:0.30, stall:1.0, thrOffset:0, emphDb:2.0, emphSt:1.5, emphDur:1.25, intoSt:2.0, rateMin:2.0, rateMax:5.5, confMin:0.6, simClose:0.6};
 
   function resample(x, sr){
     if(sr === SR) return Float32Array.from(x);
@@ -162,7 +162,7 @@ const ProsodyCore = (()=>{
     const den = a - 2*b + cc; const shift = den ? 0.5*(a-cc)/den : 0;
     return SR / (tau + Math.max(-1, Math.min(1, shift)));
   }
-  function analyzeSignal(x){
+  function analyzeSignal(x, noiseDb){
     const n = Math.max(0, Math.floor((x.length - WIN - SR/75) / HOP));
     const db = new Float32Array(n), f0 = new Float32Array(n);
     for(let i=0;i<n;i++){
@@ -173,7 +173,8 @@ const ProsodyCore = (()=>{
     const dbs = smooth(db, 2);
     const sorted = Array.from(dbs).sort((a,b)=>a-b);
     const pct = p => sorted.length ? sorted[Math.min(sorted.length-1, Math.floor(p*sorted.length))] : -100;
-    const floor = pct(0.10), peak = pct(0.97);
+    let floor = pct(0.10); const peak = pct(0.97);
+    if(noiseDb != null && isFinite(noiseDb)) floor = Math.min(Math.max(floor, noiseDb), peak - 10);   // measured room noise (countdown)
     for(let i=0;i<n;i++){ f0[i] = dbs[i] > floor + 6 ? yin(x, i*HOP) : 0; }
     // remove isolated pitch jumps (octave errors)
     for(let i=1;i<n-1;i++){ if(f0[i] && f0[i-1] && f0[i+1]){ const m = (f0[i-1]+f0[i+1])/2; if(Math.abs(12*Math.log2(f0[i]/m)) > 7) f0[i] = m; } }
@@ -273,8 +274,8 @@ const ProsodyCore = (()=>{
     const items = [];
     const add = (comp, i, label, status, value) => items.push({comp, word:i, label, status, value});
     const N = words.length;
-    const U = i => !!(WT[i] && WT[i].unread);
-    const NR = "nicht gelesen – nicht gewertet";
+    const U = i => !!(WT[i] && (WT[i].unread || WT[i].decode));
+    const NR = "Erlesefehler oder nicht gelesen – nicht als Prosodie gewertet";
     // pauses and stalls
     const stalls = [];
     for(let i=0;i<N-1;i++){
@@ -373,23 +374,169 @@ const ProsodyCore = (()=>{
   function run(samples, sr, words, P, opts){
     P = Object.assign({}, DEFAULTS, P||{});
     const x = resample(samples, sr);
-    const sig = analyzeSignal(x);
+    const sig = analyzeSignal(x, opts && opts.noiseDb);
     const seg = segment(sig, P);
     const rec = opts && opts.wordTimes;
     const readCount = rec ? rec.filter(Boolean).length : 0;
     if(rec && readCount < 2) return {error:"Es wurden kaum Wörter aus dem Text erkannt.", sig, seg, x, notRead:true};
     if(seg.first < 0 || (!rec && seg.nuc.length < 2)) return {error:"Keine Sprache erkannt. Ist das Mikrofon frei und laut genug?", sig, seg, x};
+    if(opts && opts.align) refineUnrec(opts.align, seg, words);
+    const recT = opts && opts.align ? opts.align.times : rec;
     const al = rec ? null : align(words, seg, P);
-    const WT = rec ? timesFromRecognition(words, rec) : wordTimes(words, al, seg);
+    const WT = rec ? timesFromRecognition(words, recT) : wordTimes(words, al, seg);
+    if(opts && opts.decode) opts.decode.forEach((d,i)=>{ if(d && WT[i]) WT[i].decode = true; });
     const ev = evaluate(words, sig, seg, WT, P);
     const dur = sec(seg.last - seg.first);
     const sylTotal = WT.reduce((s,w)=>s+w.syl,0);
     const notRead = WT.map((w,i)=>w.unread ? i : -1).filter(i=>i>=0);
     return {x, sig, seg, al, WT, ...ev, dur, wpm: (words.length - notRead.length) / (dur/60), sylTotal, nucCount: seg.nuc.length, P, notRead, recognised: !!rec};
   }
+
+  /* ---------- Lesegenauigkeit: Abgleich der erkannten Wörter mit dem Text ---------- */
+  /* Kölner Phonetik: phonetischer Code für deutsche Wörter */
+  function koeln(word){
+    const s = (word||"").toLowerCase().replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"s").replace(/[^a-z]/g,"");
+    let out = "";
+    for(let i=0;i<s.length;i++){
+      const c = s[i], prev = s[i-1] || "", next = s[i+1] || "";
+      let d = "";
+      if("aeijouy".includes(c)) d = "0";
+      else if(c==="h") d = "";
+      else if(c==="b") d = "1";
+      else if(c==="p") d = next==="h" ? "3" : "1";
+      else if(c==="d" || c==="t") d = "csz".includes(next) && next ? "8" : "2";
+      else if("fvw".includes(c)) d = "3";
+      else if("gkq".includes(c)) d = "4";
+      else if(c==="c"){
+        if(i===0) d = "ahkloqrux".includes(next) && next ? "4" : "8";
+        else d = ("ahkoqux".includes(next) && next && !"sz".includes(prev)) ? "4" : "8";
+      }
+      else if(c==="x") d = "ckq".includes(prev) && prev ? "8" : "48";
+      else if(c==="l") d = "5";
+      else if(c==="m" || c==="n") d = "6";
+      else if(c==="r") d = "7";
+      else if(c==="s" || c==="z") d = "8";
+      out += d;
+    }
+    let r = ""; for(const ch of out){ if(ch !== r[r.length-1]) r += ch; }
+    return r[0] + r.slice(1).replace(/0/g,"");
+  }
+  function lev(a, b){
+    const m = a.length, n = b.length; if(!m) return n; if(!n) return m;
+    let prev = Array.from({length:n+1}, (_,j)=>j);
+    for(let i=1;i<=m;i++){ const cur = [i]; for(let j=1;j<=n;j++) cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (a[i-1]===b[j-1] ? 0 : 1)); prev = cur; }
+    return prev[n];
+  }
+  /* 0 … 1: Ähnlichkeit aus Schreibung (Levenshtein) und Klang (Kölner Phonetik) */
+  function phonSim(a, b){
+    if(!a || !b) return 0; if(a===b) return 1;
+    const ka = koeln(a), kb = koeln(b);
+    const sp = 1 - lev(ka, kb)/Math.max(ka.length, kb.length, 1);
+    const sl = 1 - lev(a, b)/Math.max(a.length, b.length, 1);
+    return 0.5*sp + 0.5*sl;
+  }
+  const normW = s => (s||"").toLowerCase().replace(/[^a-zäöüß]/g,"");
+  /* tokens: [{word, start, end, conf}] in Lesereihenfolge (alle Ergebnisse der Spracherkennung, „[unk]“ = unverständlich).
+     Dynamischer Abgleich (Levenshtein/DTW über Wörter, mit Vertauschung): richtig, ersetzt, ausgelassen, vertauscht,
+     dazu eingefügte Wörter (Wiederholung, Selbstkorrektur, Einschub). */
+  function alignReading(words, tokens, P){
+    P = Object.assign({}, DEFAULTS, P||{});
+    const T = words.map(w=>normW(w.text)), R = tokens.map(t=>({...t, w: /\[unk\]/.test(t.word) ? "" : normW(t.word)}));
+    const n = T.length, m = R.length;
+    const subC = (i,j)=>{ const a = T[i], b = R[j].w; if(a===b) return 0; if(!b) return 0.95; return 1.25 - 0.55*phonSim(a,b); };
+    const insC = j=>R[j].w ? 1 : 0.55;
+    const D = Array.from({length:n+1}, ()=>new Float64Array(m+1)), B = Array.from({length:n+1}, ()=>new Uint8Array(m+1));
+    for(let i=1;i<=n;i++){ D[i][0] = i; B[i][0] = 2; }
+    for(let j=1;j<=m;j++){ D[0][j] = D[0][j-1] + insC(j-1); B[0][j] = 3; }
+    for(let i=1;i<=n;i++) for(let j=1;j<=m;j++){
+      let best = D[i-1][j-1] + subC(i-1,j-1), from = 1;
+      const del = D[i-1][j] + 1; if(del < best){ best = del; from = 2; }
+      const ins = D[i][j-1] + insC(j-1); if(ins < best){ best = ins; from = 3; }
+      if(i>1 && j>1 && T[i-1]!==T[i-2] && R[j-1].w===T[i-2] && R[j-2].w===T[i-1]){ const sw = D[i-2][j-2] + 0.6; if(sw < best){ best = sw; from = 4; } }
+      D[i][j] = best; B[i][j] = from;
+    }
+    const ops = []; let i = n, j = m;
+    while(i>0 || j>0){
+      const f = B[i][j];
+      if(f===1){ ops.push({op: T[i-1]===R[j-1].w ? "ok" : "sub", i:i-1, j:j-1}); i--; j--; }
+      else if(f===2){ ops.push({op:"del", i:i-1}); i--; }
+      else if(f===3){ ops.push({op:"ins", j:j-1, after:i-1}); j--; }
+      else { ops.push({op:"swap", i:i-1, j:j-1}); ops.push({op:"swap", i:i-2, j:j-2, first:true}); i -= 2; j -= 2; }
+    }
+    ops.reverse();
+    const per = T.map(()=>({status:"del", said:"", conf:null, sim:0, time:null}));
+    for(const o of ops){
+      if(o.op==="ins") continue;
+      const p = per[o.i];
+      if(o.op==="del"){ p.status = "del"; continue; }
+      const r = o.op==="swap" ? R[o.j] : R[o.j];
+      if(o.first) p.swapFirst = true;
+      p.status = o.op; p.said = r.word; p.conf = r.conf; p.sim = o.op==="ok" ? 1 : phonSim(T[o.i], r.w);
+      if(r.start != null) p.time = [r.start, r.end];
+    }
+    // Einschübe deuten: Wiederholung (schon gelesenes Wort noch einmal) oder Selbstkorrektur (danach folgt das richtige Wort)
+    const events = [];
+    for(let k=0;k<ops.length;k++){
+      const o = ops[k]; if(o.op!=="ins") continue;
+      const r = R[o.j]; if(!r.w && !(ops[k+1] && ops[k+1].op==="ok")) continue;        // reines Geräusch
+      const nextOk = ops.slice(k+1).find(x=>x.op!=="ins");
+      const recent = []; for(let q=o.after; q>=0 && q>o.after-3; q--) recent.push(q);
+      if(r.w && (recent.some(q=>T[q]===r.w) || (nextOk && T[nextOk.i]===r.w))) events.push({type:"rep", word: recent.find(q=>T[q]===r.w) ?? (nextOk ? nextOk.i : Math.max(0, o.after)), said:r.word, t:r.start});
+      else if(r.w && nextOk && nextOk.op==="ok" && phonSim(r.w, T[nextOk.i]) >= 0.45){ events.push({type:"selfcorr", word:nextOk.i, said:r.word, t:r.start}); per[nextOk.i].selfcorr = true; }
+      else if(r.w) events.push({type:"ins", word: Math.max(0, o.after), said:r.word, t:r.start});
+    }
+    // Auslassungen: ein einzelnes nicht erkanntes Wort zwischen zwei erkannten mit genug Zeit dazwischen gilt als gelesen
+    // (das Sprachmodell kennt nicht jedes Wort, z. B. Namen) – ohne Zeitlücke ist es ausgelassen.
+    for(let k=0;k<n;k++){
+      const p = per[k]; if(p.status!=="del") continue;
+      const a = per[k-1], b = per[k+1];
+      if(a && b && a.time && b.time && a.status!=="del" && b.status!=="del" && b.time[0] - a.time[1] >= 0.12*syllables(words[k].text)){
+        p.status = "unrec"; p.time = [a.time[1], b.time[0]];
+      }
+    }
+    for(let k=0;k<n;k++){
+      const p = per[k];
+      if(p.status==="del") events.push({type:"omit", word:k});
+      else if(p.status==="sub") events.push({type: p.sim >= P.simClose ? "pron" : "sub", word:k, said:p.said, sim:p.sim});
+      else if(p.status==="swap" && p.swapFirst) events.push({type:"swap", word:k, said:p.said + " " + per[k+1].said});
+      else if(p.status==="ok" && p.conf != null && p.conf < P.confMin && T[k].length >= 4) events.push({type:"unclear", word:k, said:p.said, conf:p.conf});
+    }
+    events.sort((x,y)=>x.word-y.word);
+    const cnt = t=>events.filter(e=>e.type===t).length;
+    const S_ = per.filter(p=>p.status==="sub").length, D_ = per.filter(p=>p.status==="del").length, SW = per.filter(p=>p.swapFirst).length;
+    const I_ = ops.filter(o=>o.op==="ins" && R[o.j].w).length;
+    const correct = per.filter(p=>p.status==="ok" || p.status==="unrec").length;
+    const readW = per.filter(p=>p.status!=="del").length;
+    const pron = per.filter(p=>p.status==="ok" && (p.conf==null || p.conf >= P.confMin)).length;
+    const times = per.map(p=>p.time && p.status!=="del" && (p.status!=="sub" || p.sim >= P.simClose) ? p.time : null);
+    // Erlesefehler: diese Wörter werden bei der Prosodie nicht gewertet
+    const decode = per.map(p=>p.status==="sub" || p.status==="swap" || !!p.selfcorr);
+    return {per, events, times, decode,
+      counts:{sub:S_, omit:D_, swap:SW, ins:cnt("ins"), rep:cnt("rep"), selfcorr:cnt("selfcorr"), unclear:cnt("unclear"), pron:cnt("pron")},
+      wer: n ? (S_ + D_ + SW + I_)/n : 0,
+      accuracy: n ? correct/n : 0,
+      pronunciation: readW ? pron/readW : 0, n};
+  }
+  /* „nicht erkannt, vermutlich gelesen“ nur, wenn in der Lücke wirklich gesprochen wurde – sonst ausgelassen */
+  function refineUnrec(RA, seg, words){
+    let changed = false;
+    RA.per.forEach((p,k)=>{
+      if(p.status!=="unrec" || !p.time) return;
+      const a = Math.round(p.time[0]*SR/HOP), b = Math.round(p.time[1]*SR/HOP);
+      let sp = 0; for(let f=Math.max(0,a); f<Math.min(seg.sp.length,b); f++) sp += seg.sp[f];
+      if(sp*HOP/SR < 0.07*syllables(words[k].text)){ p.status = "del"; p.time = null; RA.times[k] = null; RA.events.push({type:"omit", word:k}); RA.counts.omit++; changed = true; }
+    });
+    if(changed){ RA.events.sort((x,y)=>x.word-y.word); const n = RA.n; RA.accuracy = RA.per.filter(p=>p.status==="ok" || p.status==="unrec").length/n; RA.wer += 0; RA.wer = (RA.counts.sub + RA.counts.omit + RA.counts.swap + RA.counts.ins + RA.counts.rep)/n; }
+  }
+  /* Raumgeräusch (dB je Rahmen, Median) aus der Aufnahme während des Countdowns */
+  function noiseLevel(samples, sr){
+    const x = resample(samples, sr); const v = [];
+    for(let s=0; s+WIN<=x.length; s+=HOP){ let e = 0; for(let j=0;j<WIN;j++) e += x[s+j]*x[s+j]; v.push(10*Math.log10(e/WIN + 1e-10)); }
+    if(!v.length) return null; v.sort((a,b)=>a-b); return v[Math.floor(v.length*0.5)];
+  }
   const PKEY = "lesebegleiter.labor.params";
   function loadParams(){ const P = Object.assign({}, DEFAULTS); try{ Object.assign(P, JSON.parse(localStorage.getItem(PKEY) || "{}")); }catch(e){} return P; }
-  return {run, DEFAULTS, SR, HOP, syllables, loadParams, PKEY};
+  return {run, DEFAULTS, SR, HOP, syllables, loadParams, PKEY, alignReading, phonSim, koeln, noiseLevel};
 })();
 
 </script>

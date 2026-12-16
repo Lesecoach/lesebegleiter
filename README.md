@@ -110,10 +110,31 @@ Der API-Schlüssel liegt nie im Repository, sondern als Netzwerk-Secret (`xi-api
   in Safari eingerichtet (oder importiert) sein. Ein zentraler Server, der Daten geräteübergreifend synchronisiert,
   ist (noch) nicht Teil der App.
 
+## Prosodieanalyse – technische Umsetzung
+
+Ablauf je Leseversuch: **Countdown 3 · 2 · 1** (je 1 s, nicht überspringbar, Figur bleibt sichtbar) → Aufnahme →
+Spracherkennung → Abgleich mit dem Text → Prosodieanalyse → kindgerechte Rückmeldung. Die Aufnahme bleibt auf dem Gerät
+und wird nach der Auswertung verworfen; gespeichert werden nur Wörter und Zahlen.
+
+| Spezifikation | Umsetzung in der App | Grenze |
+|---|---|---|
+| 1 Audioerfassung | Mikrofon über Web Audio, Geräte-Abtastrate (iPad 48 kHz), intern auf 16 kHz für die Analyse; Rauschunterdrückung des Geräts, Hochpassfilter 70 Hz; Raumgeräusch wird im Countdown gemessen und als Rauschschwelle genutzt; langsame Pegelanpassung für die Worterkennung (die Browser-Pegelregelung bleibt aus, weil sie die gemessene Betonung glätten würde); Start/Stopp synchron zum Leseversuch | keine Datei-Speicherung (WAV/MP3) aus Datenschutzgründen; im Prosodie-Labor kann eine Aufnahme als WAV gespeichert werden |
+| 2 Spracherkennung | Vosk (Kaldi) mit deutschem Modell, offline im Browser; Grammatik auf die Wörter des Textabschnitts beschränkt („Kalibrierung auf den Text“), „[unk]“ für Unverständliches | Modell nicht speziell auf Kinderstimmen trainiert; Whisper/wav2vec 2.0 sind für Echtzeit auf dem iPad zu groß; die Web Speech API schickt die Stimme an Apple-Server |
+| 3 Abgleich | Wortgenaues Alignment mit Zeitstempeln (dynamische Programmierung über Wörter, Levenshtein mit Vertauschung); Wortfehlerrate (WER) und Lesegenauigkeit; Auslassung, Ersetzung, Vertauschung, Wiederholung, Selbstkorrektur, Einschub | ein nicht erkanntes Wort zählt nur dann als gelesen, wenn in der Lücke tatsächlich gesprochen wurde |
+| 4 Aussprache | phonetische Ähnlichkeit (Kölner Phonetik + Levenshtein) zwischen erwartetem und erkanntem Wort; Erkennungssicherheit je Wort; Tonhöhe (YIN), Lautstärke und Dauer für Betonung und Stimmführung; Wörter mit Erlesefehlern werden **nicht** als Prosodie-Fehler gewertet | |
+| 5 Pausen | Sprechpausen aus Signalpegel und Wortgrenzen, Abgleich mit den markierten Pausen (‖) und Sinneinheiten; störende Unterbrechungen (Stockungen ≥ 1 s) getrennt erfasst | |
+| 6 Ausgabe | Punktzahl und Sterne gesamt und je Teilkompetenz der aktuellen Stufe, Hervorhebung im Text (grün gut, orange noch üben, blau gepunktet Wort üben), schwierige Wörter zum Antippen und Anhören; Figur zeigt die Bewegung zur Stelle | |
+| 7 Technik | HTML/CSS/JavaScript ohne Server; Ergebnisse und Lernfortschritt im Gerät gespeichert | |
+| 8 Herausforderungen | Rauschen: Countdown-Messung, Hochpass, Rauschunterdrückung, Kopfhörer-Mikrofon empfohlen; Aussprache/Dialekt: Toleranz über phonetische Ähnlichkeit (Schwelle 0,6) und Sicherheitsschwelle (0,6); unsichere Messungen werden nicht gewertet; Latenz: Streaming-Erkennung während des Lesens | Grenzwerte sind vorläufig und sollten mit echten Kinderaufnahmen kalibriert werden (Prosodie-Labor) |
+
+Die Bewertung der Überprüfung erfolgt **ausschließlich automatisch**: Alle Teilkompetenzen der aktuellen Stufe zusammen
+≥ 80 % schaltet (Variante A) die nächste Stufe frei. Die Lehrkraft sieht Ergebnisse, Lesegenauigkeit und Lernfortschritt
+im Lehrkraft-Bereich ein, bewertet aber nicht selbst.
+
 ## Stand
 
 - Figur gibt das Tempo vor; Lernstand wird pro Gerät im Browser gespeichert.
-- Überprüfung (80 %-Schwelle) per Checkliste der Lehrkraft.
+- Überprüfung (80 %-Schwelle) wird ausschließlich automatisch bewertet; die Lehrkraft sieht Ergebnisse und Lernfortschritt ein.
 - Figuren als SVG mit einzeln beweglichen Körperteilen.
 - **Kompetenzstufen:** Stufe 1 = Phrasierung + Pausensetzung, Stufe 2 = Betonung + Stimmführung (kumulativ).
   Lesetempo ist eine optionale Sternchenaufgabe. Die 80-%-Schwelle gilt summiert über alle Kompetenzen der Stufe
